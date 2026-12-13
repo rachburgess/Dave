@@ -44160,6 +44160,7 @@ user_vars = {
 }
 
 variables["ans"] = 0
+variables["Ans"] = variables["ans"]
 
 def _evaluate_expression_command(expression):
     """Evaluate an expression through Dave's real expression namespace."""
@@ -44487,6 +44488,7 @@ while True:
                     _fc_result = _fc_func(*_fc_args, **_fc_kwargs)
                     console.print(str(_fc_result))
                     variables["ans"] = _fc_result
+                    variables["Ans"] = _fc_result
                     history.append(f"{problem} = {_fc_result}")
                     continue
                 except Exception as e:
@@ -44506,7 +44508,9 @@ while True:
             )
 
             variables["ans"] = expr
+            variables["Ans"] = expr
             history.append(f"{problem} = {expr}")
 
         except Exception as e:
             console.print(f"[red]{tr('error')}:[/red] {e}")
+
