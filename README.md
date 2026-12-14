@@ -21,6 +21,10 @@ Copy the selected file to your device and run the matching instructions below fr
    ```sh
    python3 dave_macos.py
    ```
+   If the `Dave` command on your system still tries to install Matplotlib, it is
+   an older installed copy. Download the current platform script and run it
+   directly with `python3 dave_macos.py`; downloading a new script does not
+   replace an already installed `Dave` command.
    To install packages manually instead:
    ```sh
    python3 -m venv venv
