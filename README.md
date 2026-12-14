@@ -53,6 +53,19 @@ The following packages have known compatibility issues with Python 3.15+:
 
 Dave supports over 150 scientific packages across multiple domains:
 
+The calculator exposes registered package APIs on demand:
+
+```text
+scientific_package_names()
+scientific_package_api("scipy", path="stats", query="ttest")
+scientific_package_call("scipy", "stats.ttest_1samp", [1, 2, 3], popmean=2)
+scientific_package_value("numpy", "pi")
+```
+
+These commands browse packages, inspect module APIs, call public functions, and
+read public values. A package must be installed and meet its own platform,
+Python-version, data, and hardware requirements.
+
 **Core Dependencies:**
 - `mendeleev`: Chemistry calculations (element data, molecular formulas, reactions)
 - `sympy`: Symbolic mathematics
