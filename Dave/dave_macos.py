@@ -1331,6 +1331,99 @@ def package_category(category_name):
 
     return matches
 
+def _resolve_scientific_package_object(package_name, path=""):
+    """Resolve a public object inside a registered optional package."""
+    requested = str(package_name).strip()
+    normalized = requested.casefold().replace("-", "_").replace(".", "_")
+    registry_name = next(
+        (name for name in SCIENTIFIC_PACKAGES if name.casefold() == requested.casefold()),
+        None,
+    )
+    if registry_name is None:
+        registry_name = next(
+            (name for name in SCIENTIFIC_PACKAGES
+             if name.casefold().replace("-", "_").replace(".", "_") == normalized),
+            None,
+        )
+    if registry_name is None:
+        raise KeyError(f"Unknown scientific package {requested!r}; use scientific_package_names() to list packages.")
+
+    module = load_scientific_package(registry_name)
+    target = module
+    parts = [part for part in str(path).split(".") if part]
+    for index, part in enumerate(parts):
+        if part.startswith("_"):
+            raise ValueError("Private package members are not exposed.")
+        try:
+            target = getattr(target, part)
+        except AttributeError:
+            module_name = SCIENTIFIC_PACKAGES[registry_name]["import"] + "." + ".".join(parts[:index + 1])
+            target = importlib.import_module(module_name)
+    return registry_name, target
+
+
+def scientific_package_names(category=None, installed_only=False):
+    """List registered scientific packages, optionally filtered by category."""
+    names = []
+    for name, info in SCIENTIFIC_PACKAGES.items():
+        if category and info["category"].casefold() != str(category).casefold():
+            continue
+        if installed_only and not scientific_package_available(name):
+            continue
+        names.append(name)
+    return names
+
+
+def scientific_package_api(package_name, path="", query=None, limit=30):
+    """Describe public functions, classes, and values exposed by a package/module."""
+    _, target = _resolve_scientific_package_object(package_name, path)
+    search = str(query).casefold().strip() if query else ""
+    try:
+        maximum = max(1, min(int(limit), 200))
+    except (TypeError, ValueError):
+        raise ValueError("limit must be an integer from 1 to 200")
+
+    results = []
+    for name in dir(target):
+        if name.startswith("_") or (search and search not in name.casefold()):
+            continue
+        try:
+            member = getattr(target, name)
+        except Exception:
+            continue
+        if not (inspect.ismodule(member) or callable(member) or isinstance(member, (str, int, float, bool, type(None)))):
+            continue
+        try:
+            signature = str(inspect.signature(member)) if callable(member) else ""
+        except (TypeError, ValueError):
+            signature = "(...)" if callable(member) else ""
+        doc = inspect.getdoc(member) or ""
+        if search and search not in (name + " " + doc).casefold():
+            continue
+        results.append({
+            "name": name,
+            "kind": "module" if inspect.ismodule(member) else "class" if inspect.isclass(member) else "function" if callable(member) else "value",
+            "signature": signature,
+            "summary": doc.splitlines()[0] if doc else "",
+        })
+        if len(results) >= maximum:
+            break
+    return results
+
+
+def scientific_package_call(package_name, function_path, *args, **kwargs):
+    """Call any public callable exported by a registered package."""
+    registry_name, function = _resolve_scientific_package_object(package_name, function_path)
+    if not callable(function):
+        raise TypeError(f"{registry_name}.{function_path} is not callable; use scientific_package_value() to inspect values.")
+    return function(*args, **kwargs)
+
+
+def scientific_package_value(package_name, value_path):
+    """Read a public constant, enum, class, or other object from a package."""
+    _, value = _resolve_scientific_package_object(package_name, value_path)
+    return value
+
 # ==========================================================
 # DAVE
 # ASTRONOMY INTEGRATION
@@ -44189,6 +44282,10 @@ variables = {
     # ================= HELP =================
 
     "commands": commands,
+    "scientific_package_names": scientific_package_names,
+    "scientific_package_api": scientific_package_api,
+    "scientific_package_call": scientific_package_call,
+    "scientific_package_value": scientific_package_value,
 }
 
 variables = {
