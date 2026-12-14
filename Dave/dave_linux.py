@@ -38178,6 +38178,262 @@ def scientific_constant_value(name):
     return scientific_constant(name)["value"]
 
 # =========================================================
+# TI-84-style table, regression, finance, and data functions
+
+def function_table(expression, start, stop, step=1, variable="x"):
+    """Return an inclusive table of (variable, function value) rows."""
+    import sympy as _sp
+    symbol = _sp.Symbol(str(variable))
+    start, stop, step = float(start), float(stop), float(step)
+    if step == 0 or (stop - start) * step < 0:
+        raise ValueError("step must be nonzero and point from start toward stop")
+    count = int(math.floor((stop - start) / step + 1e-12)) + 1
+    if count > 10000:
+        raise ValueError("A function table is limited to 10,000 rows")
+    formula = _sp.sympify(expression, locals={str(variable): symbol})
+    rows = []
+    for index in range(count):
+        value = start + index * step
+        rows.append({str(variable): value, "value": _sp.N(formula.subs(symbol, value))})
+    return rows
+
+
+def fit_regression(x_values, y_values, model="linear"):
+    """Fit common polynomial, exponential, logarithmic, and power regressions."""
+    xs, ys = np.asarray(x_values, dtype=float), np.asarray(y_values, dtype=float)
+    if xs.ndim != 1 or ys.ndim != 1 or len(xs) != len(ys) or len(xs) < 2:
+        raise ValueError("x and y must be equal-length lists with at least two values")
+    name = str(model).lower().replace(" ", "_")
+    degrees = {"linear": 1, "quadratic": 2, "cubic": 3, "quartic": 4}
+    if name in degrees:
+        degree = degrees[name]
+        if len(xs) <= degree:
+            raise ValueError(f"{name} regression requires at least {degree + 1} points")
+        params = np.polyfit(xs, ys, degree)
+        predicted = np.polyval(params, xs)
+        parameters = params.tolist()
+    elif name in ("logarithmic", "log"):
+        if np.any(xs <= 0): raise ValueError("logarithmic fit requires positive x values")
+        params = np.polyfit(np.log(xs), ys, 1)
+        parameters, predicted = params.tolist(), np.polyval(params, np.log(xs))
+    elif name in ("exponential", "exp"):
+        if np.any(ys <= 0): raise ValueError("exponential fit requires positive y values")
+        slope, intercept = np.polyfit(xs, np.log(ys), 1)
+        parameters = [float(np.exp(intercept)), float(slope)]
+        predicted = parameters[0] * np.exp(parameters[1] * xs)
+    elif name == "power":
+        if np.any(xs <= 0) or np.any(ys <= 0): raise ValueError("power fit requires positive x and y values")
+        slope, intercept = np.polyfit(np.log(xs), np.log(ys), 1)
+        parameters = [float(np.exp(intercept)), float(slope)]
+        predicted = parameters[0] * xs ** parameters[1]
+    elif name in ("logistic", "sinusoidal", "sin"):
+        from scipy.optimize import curve_fit
+        if len(xs) < 4:
+            raise ValueError(f"{name} regression requires at least four points")
+        span = max(float(np.ptp(xs)), 1e-9)
+        if name == "logistic":
+            def curve(x, amplitude, rate, midpoint):
+                return amplitude / (1 + np.exp(np.clip(-rate * (x - midpoint), -700, 700)))
+            guess = [max(float(np.max(ys)), 1e-9), 1 / span, float(np.median(xs))]
+        else:
+            def curve(x, amplitude, frequency, phase, offset):
+                return amplitude * np.sin(frequency * x + phase) + offset
+            guess = [float(np.ptp(ys)) / 2, 2 * math.pi / span, 0.0, float(np.mean(ys))]
+        params, _ = curve_fit(curve, xs, ys, p0=guess, maxfev=20000)
+        parameters, predicted = params.tolist(), curve(xs, *params)
+    else:
+        raise ValueError("model must be linear, quadratic, cubic, quartic, logarithmic, exponential, power, logistic, or sinusoidal")
+    residuals = ys - predicted
+    total = float(np.sum((ys - np.mean(ys)) ** 2))
+    r2 = 1.0 if total == 0 and np.allclose(residuals, 0) else (float("nan") if total == 0 else 1 - float(np.sum(residuals ** 2)) / total)
+    return {"model": name, "parameters": parameters, "r_squared": r2,
+            "predicted": np.asarray(predicted).tolist(), "residuals": residuals.tolist()}
+
+
+def amortization_schedule(principal, annual_rate, years, payments_per_year=12):
+    """Return an itemized fixed-rate loan schedule; annual_rate is a decimal."""
+    principal, annual_rate = float(principal), float(annual_rate)
+    ppy, count = int(payments_per_year), int(round(float(years) * int(payments_per_year)))
+    if principal <= 0 or annual_rate < 0 or ppy <= 0 or count <= 0:
+        raise ValueError("principal and years must be positive and rate nonnegative")
+    rate = annual_rate / ppy
+    payment = principal / count if rate == 0 else principal * rate / (1 - (1 + rate) ** -count)
+    balance, rows = principal, []
+    for period in range(1, count + 1):
+        interest = balance * rate
+        paid = min(balance, payment - interest)
+        balance = max(0.0, balance - paid)
+        rows.append({"period": period, "payment": paid + interest, "principal": paid,
+                     "interest": interest, "balance": balance})
+    return rows
+
+
+def finance_tvm(unknown, periods=None, annual_rate=None, present_value=None,
+                payment=None, future_value=None, payments_per_year=12, due=False):
+    """Solve one missing TVM quantity; rate is an annual decimal and cash flows have opposite signs."""
+    from scipy.optimize import brentq
+    aliases = {"n": "periods", "rate": "annual_rate", "pv": "present_value", "pmt": "payment", "fv": "future_value"}
+    unknown = aliases.get(str(unknown).lower(), str(unknown).lower())
+    values = {"periods": periods, "annual_rate": annual_rate, "present_value": present_value,
+              "payment": payment, "future_value": future_value}
+    if unknown not in values or [key for key, value in values.items() if value is None] != [unknown]:
+        raise ValueError("Set exactly one TVM value to None and name it with unknown")
+    ppy = int(payments_per_year)
+    if ppy <= 0: raise ValueError("payments_per_year must be positive")
+    def balance(candidate):
+        data = dict(values)
+        data[unknown] = candidate
+        n, rate = float(data["periods"]), float(data["annual_rate"]) / ppy
+        pv, pmt, fv = (float(data[key]) for key in ("present_value", "payment", "future_value"))
+        if n <= 0 or rate <= -1: raise ValueError("periods must be positive and periodic rate greater than -1")
+        factor = (1 + rate) ** n
+        annuity = n if abs(rate) < 1e-12 else (factor - 1) / rate
+        return pv + pmt * (1 + rate * bool(due)) * annuity + fv / factor
+    if unknown == "present_value":
+        n, rate = float(periods), float(annual_rate) / ppy
+        factor = (1 + rate) ** n
+        annuity = n if abs(rate) < 1e-12 else (factor - 1) / rate
+        return -float(payment) * (1 + rate * bool(due)) * annuity - float(future_value) / factor
+    if unknown == "future_value":
+        n, rate = float(periods), float(annual_rate) / ppy
+        factor = (1 + rate) ** n
+        annuity = n if abs(rate) < 1e-12 else (factor - 1) / rate
+        return -factor * (float(present_value) + float(payment) * (1 + rate * bool(due)) * annuity)
+    if unknown == "payment":
+        n, rate = float(periods), float(annual_rate) / ppy
+        factor = (1 + rate) ** n
+        annuity = n if abs(rate) < 1e-12 else (factor - 1) / rate
+        denominator = (1 + rate * bool(due)) * annuity
+        if denominator == 0: raise ValueError("these TVM values do not determine a payment")
+        return -(float(present_value) + float(future_value) / factor) / denominator
+    upper = 10000.0 if unknown == "periods" else 100.0 * ppy
+    lower = 1e-7 if unknown == "periods" else -0.999 * ppy
+    grid = np.linspace(lower, upper, 4000)
+    previous_x = previous_y = None
+    for point in grid:
+        try: result = float(balance(float(point)))
+        except (ValueError, OverflowError, ZeroDivisionError):
+            previous_x = previous_y = None
+            continue
+        if not math.isfinite(result):
+            previous_x = previous_y = None
+            continue
+        if previous_y is not None and previous_y * result < 0:
+            return float(brentq(balance, previous_x, float(point)))
+        previous_x, previous_y = float(point), result
+    raise ValueError("could not find a solution for the missing TVM value")
+
+
+def cash_flow_irr(cash_flows, payments_per_year=1):
+    """Return detected annualized internal rates of return for periodic cash flows."""
+    from scipy.optimize import brentq
+    flows, ppy = [float(v) for v in cash_flows], int(payments_per_year)
+    if len(flows) < 2 or not any(v < 0 for v in flows) or not any(v > 0 for v in flows) or ppy <= 0:
+        raise ValueError("cash flows need positive and negative entries; payments_per_year must be positive")
+    def npv_at(rate): return sum(v / (1 + rate) ** i for i, v in enumerate(flows))
+    grid = np.linspace(-0.999, 100, 2000)
+    roots, prior_x, prior_y = [], None, None
+    for xval in grid:
+        yval = npv_at(float(xval))
+        if prior_y is not None and prior_y * yval < 0:
+            root = brentq(npv_at, prior_x, float(xval))
+            roots.append((1 + root) ** ppy - 1)
+        prior_x, prior_y = float(xval), yval
+    return sorted(set(round(root, 12) for root in roots))
+
+
+def paired_t_test(sample_a, sample_b):
+    from scipy.stats import ttest_rel
+    a, b = np.asarray(sample_a, dtype=float), np.asarray(sample_b, dtype=float)
+    if a.ndim != 1 or a.shape != b.shape or a.size < 2:
+        raise ValueError("paired lists need equal one-dimensional lengths of at least two")
+    result = ttest_rel(a, b)
+    return {"statistic": float(result.statistic), "p_value": float(result.pvalue), "degrees_of_freedom": int(a.size - 1)}
+
+
+def one_way_anova(*groups):
+    from scipy.stats import f_oneway
+    values = [np.asarray(group, dtype=float) for group in groups]
+    if len(values) < 2 or any(v.ndim != 1 or v.size < 2 for v in values):
+        raise ValueError("provide at least two groups with two or more observations each")
+    result = f_oneway(*values)
+    return {"statistic": float(result.statistic), "p_value": float(result.pvalue), "groups": len(values)}
+
+
+def chi_square_independence(observed):
+    from scipy.stats import chi2_contingency
+    table = np.asarray(observed, dtype=float)
+    if table.ndim != 2 or min(table.shape) < 2 or np.any(table < 0):
+        raise ValueError("observed must be a nonnegative contingency table at least 2x2")
+    statistic, p_value, degrees, expected = chi2_contingency(table)
+    return {"statistic": float(statistic), "p_value": float(p_value),
+            "degrees_of_freedom": int(degrees), "expected": expected.tolist()}
+
+
+def proportion_confidence_interval(successes, trials, confidence=0.95):
+    from scipy.stats import norm
+    successes, trials = int(successes), int(trials)
+    if trials <= 0 or not 0 <= successes <= trials or not 0 < confidence < 1:
+        raise ValueError("require 0 <= successes <= trials, trials > 0, and confidence in (0, 1)")
+    p = successes / trials
+    z = float(norm.ppf((1 + confidence) / 2))
+    denominator = 1 + z*z/trials
+    center = (p + z*z/(2*trials)) / denominator
+    margin = z * math.sqrt(p*(1-p)/trials + z*z/(4*trials*trials)) / denominator
+    return {"proportion": p, "confidence": confidence,
+            "interval": (max(0, center-margin), min(1, center+margin))}
+
+
+def distribution_density(distribution, value, *parameters):
+    """Evaluate a SciPy distribution PDF or PMF using its standard parameter order."""
+    from scipy import stats
+    aliases = {"normal": "norm", "gaussian": "norm", "student_t": "t",
+               "chisquare": "chi2", "chi_square": "chi2", "binomial": "binom"}
+    name = aliases.get(str(distribution).lower(), str(distribution).lower())
+    if name not in {"norm", "t", "chi2", "f", "binom", "poisson", "expon", "uniform", "gamma", "beta"}:
+        raise ValueError("unsupported distribution")
+    dist = getattr(stats, name)
+    result = (dist.pmf if hasattr(dist, "pmf") else dist.pdf)(value, *parameters)
+    return float(result) if np.ndim(result) == 0 else np.asarray(result).tolist()
+
+
+def random_normal(mean=0, standard_deviation=1, size=None):
+    if standard_deviation < 0: raise ValueError("standard_deviation must be nonnegative")
+    result = np.random.normal(mean, standard_deviation, size=size)
+    return float(result) if np.ndim(result) == 0 else result.tolist()
+
+
+def random_binomial(trials, probability_value, size=None):
+    if int(trials) != trials or trials < 0 or not 0 <= probability_value <= 1:
+        raise ValueError("trials must be a nonnegative integer and probability in [0, 1]")
+    result = np.random.binomial(int(trials), probability_value, size=size)
+    return int(result) if np.ndim(result) == 0 else result.tolist()
+
+
+def matrix_to_lists(matrix_value, names=None):
+    """Convert matrix columns to named lists."""
+    rows = np.asarray(matrix_value).tolist()
+    if not rows or any(len(row) != len(rows[0]) for row in rows):
+        raise ValueError("matrix must be a nonempty rectangular 2D value")
+    labels = [f"L{i+1}" for i in range(len(rows[0]))] if names is None else list(names)
+    if len(labels) != len(rows[0]): raise ValueError("provide one name per matrix column")
+    return {str(label): [row[i] for row in rows] for i, label in enumerate(labels)}
+
+
+def lists_to_matrix(*lists):
+    """Convert equal-length column lists to a row-major matrix."""
+    if not lists or any(len(column) != len(lists[0]) for column in lists):
+        raise ValueError("provide one or more equally sized lists")
+    return [list(row) for row in zip(*lists)]
+
+
+def matrix_augment(left, right):
+    """Join matrices side by side when they have equal row counts."""
+    a, b = np.asarray(left).tolist(), np.asarray(right).tolist()
+    if not a or not b or len(a) != len(b) or any(len(row) != len(a[0]) for row in a+b):
+        raise ValueError("matrices must be rectangular and have equal row counts")
+    return [x+y for x, y in zip(a, b)]
+
 # FINANCIAL FUNCTIONS
 # =========================================================
 
@@ -42973,6 +43229,23 @@ variables = {
     "simple_interest": simple_interest,
     "compound_interest": compound_interest,
     "loan_payment": loan_payment,
+    # TI-84-style calculator features
+    "function_table": function_table,
+    "fit_regression": fit_regression,
+    "amortization_schedule": amortization_schedule,
+    "finance_tvm": finance_tvm,
+    "cash_flow_irr": cash_flow_irr,
+    "paired_t_test": paired_t_test,
+    "one_way_anova": one_way_anova,
+    "chi_square_independence": chi_square_independence,
+    "proportion_confidence_interval": proportion_confidence_interval,
+    "distribution_density": distribution_density,
+    "random_normal": random_normal,
+    "random_binomial": random_binomial,
+    "matrix_to_lists": matrix_to_lists,
+    "lists_to_matrix": lists_to_matrix,
+    "matrix_augment": matrix_augment,
+
 
     "interest": simple_interest,
 
