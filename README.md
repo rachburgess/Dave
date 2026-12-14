@@ -191,6 +191,23 @@ Dave supports calculations in multiple scientific domains. Some features require
 - **Meteorology**: Weather predictions using OpenMeteo API (requires meteopen or weatherapi)
 - **Finance**: Stock analysis and market data (requires yfinance)
 
+### Mathematics Tools
+
+The platform calculator files include geometry and degree/radian trigonometry;
+symbolic and numerical calculus; descriptive and inferential statistics;
+probability distributions; number theory and rounded base conversion; Boolean
+logic, combinatorics, and modular algebra; graph algorithms; and finite
+simplicial-complex homology over GF(2). Numerical tools include optimization,
+nonlinear equation and ODE solving, SVD, least-squares fitting, and eigenvalue
+decomposition. Unit conversion and dimension checks are also available.
+
+At the calculator prompt, examples include `base_convert_number("0.2", 3, 10, 2)`,
+`mean_confidence_interval([4, 5, 6, 5, 7])`,
+`graph_shortest_path({"A": {"B": 2}}, "A", "B")`,
+`optimize_expression("(x-3)**2", "x", (0, 10))`, and
+`unit_convert(100, "cm", "m")`. Further examples appear in each platform file's
+built-in help.
+
 ### Comparing Data Fits
 
 Use `compare_fits` to fit common models to paired measurements and rank them by corrected Akaike information criterion (AICc). Lower AICc is preferred; the result also includes each model's equation, fitted parameters, RMSE, and R².
