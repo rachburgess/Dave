@@ -231,6 +231,8 @@ logic, combinatorics, and modular algebra; graph algorithms; and finite
 simplicial-complex homology over GF(2). Numerical tools include optimization,
 nonlinear equation and ODE solving, SVD, least-squares fitting, and eigenvalue
 decomposition. Unit conversion and dimension checks are also available.
+Finite symbolic summation is supported with inclusive integer bounds, for example
+`summation("k**2", 1, 5, "k")` returns 55.
 
 At the calculator prompt, examples include `base_convert_number("0.2", 3, 10, 2)`,
 `mean_confidence_interval([4, 5, 6, 5, 7])`,

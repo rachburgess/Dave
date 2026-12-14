@@ -38903,9 +38903,18 @@ def transpose(m):
 def trace(m):
     return float(np.trace(np.array(m)))
 
-def summation(expr, start, end):
-
-    return sp.summation(sympy.sympify(expr), (x, start, end))
+def summation(expr, start, end, variable="x"):
+    """Evaluate a finite symbolic sum from start through end, inclusive."""
+    variable = str(variable).strip()
+    if not variable.isidentifier():
+        raise ValueError("variable must be a valid symbol name, such as 'x' or 'k'.")
+    lower = sp.sympify(start)
+    upper = sp.sympify(end)
+    if lower.is_Integer is not True or upper.is_Integer is not True:
+        raise ValueError("summation bounds must be integers.")
+    index = sp.Symbol(variable)
+    expression = sp.sympify(expr, locals={variable: index})
+    return sp.summation(expression, (index, lower, upper))
 
 def product(expr, start, end):
 
