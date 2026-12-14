@@ -15,9 +15,9 @@ Copy the selected file to your device and run the matching instructions below fr
 
 ## macOS
 
-1. Install Python 3.12 or newer from [python.org](https://www.python.org/downloads/). **Dave 1.0.2 supports Python 3.10 through 3.15, including Python 3.15.3. Optional scientific packages may have separate version limits.**
+1. Install Python 3.12 or newer from [python.org](https://www.python.org/downloads/). **Dave 1.0.3 supports Python 3.10 through 3.15, including Python 3.15.3. Optional scientific packages may have separate version limits.**
 2. Open Terminal and move to the folder containing `dave_macos.py`.
-3. Run Dave. On first launch, Dave automatically installs any missing required packages from `requirements.txt`:
+3. Run Dave. On first launch, it installs any missing core dependencies; optional science packages are installed when needed:
    ```sh
    python3 dave_macos.py
    ```
@@ -37,17 +37,15 @@ Copy the selected file to your device and run the matching instructions below fr
 python3 -m venv venv
 source venv/bin/activate
 python -m pip install --upgrade pip --upgrade-strategy eager
-pip install sympy 'sympy<1.13' numpy matplotlib rich yfinance pandas scipy deep-translator skylight astropy-iers-data astroquery bioregistry mpmath pint earthpy h5py pyarrow plotly lmfit statsmodels uncertainties xarray anndata scanpy pysam dipy nibabel bioformats jupyter jax opt_einsum equinox splot freud-analysis spopt diffrax quantecon quantities sym spreg spglmg openmm  # Note: openmm may not be available for Python 3.15+
+pip install -r requirements.txt
 ```
 
 ### Notes on Package Compatibility
 
-The Dave 1.0.2 wheel supports Python 3.10 through 3.15, including Python 3.15.3. The current Mendeleev release declares support only for Python versions below 3.15, so Dave skips that dependency on Python 3.15; element-property features that need Mendeleev are unavailable there. Other optional scientific packages have their own Python-version limits.
-
-The following packages have known compatibility issues with Python 3.15+:
-
-- **openmm**: No compatible versions available for Python 3.15+. Please use the latest available version (Python 3.14) or remove this dependency if not needed.
-- **GUDHI**: Requires Python 3.5-3.6 only and is incompatible with Python 3.12+. If you need GUDHI, use Python 3.6.
+The Dave 1.0.3 wheel and core requirements support Python 3.10 through 3.15,
+including Python 3.15.3. Mendeleev-backed element data is available through the
+optional `chemistry` extra on Python 3.11 through 3.15. Other scientific packages
+are optional and have their own Python and platform support ranges.
 
 ### Complete Package List
 
@@ -77,10 +75,10 @@ formula](https://www.ipcc.ch/site/assets/uploads/2018/07/WGI_AR5.Chap_.8_SM.pdf)
 
 ## Install the wheel from GitHub
 
-Dave 1.0.2 is distributed as a platform-independent wheel. Install it with:
+Dave 1.0.3 is distributed as a platform-independent wheel. Install it with:
 
 ```sh
-python -m pip install https://raw.githubusercontent.com/rachburgess/Dave/main/dist/dave-1.0.2-py3-none-any.whl
+python -m pip install https://raw.githubusercontent.com/rachburgess/Dave/main/dist/dave-1.0.3-py3-none-any.whl
 ```
 
 The wheel supports Python 3.10 through 3.15. Python 3.15.2 dependency resolution
@@ -133,7 +131,7 @@ your Python version must be available for plotting to work.
 
 1. Install Python 3.12 or newer from your package manager (e.g., `apt install python3 python3-pip`, ensure pip is up-to-date).
 2. Move to the folder containing `dave_linux.py`.
-3. Run Dave. On first launch, Dave automatically installs any missing required packages from `requirements.txt`:
+3. Run Dave. On first launch, it installs any missing core dependencies; optional science packages are installed when needed:
    ```sh
    python3 dave_linux.py
    ```
@@ -149,21 +147,20 @@ your Python version must be available for plotting to work.
 python3 -m venv venv
 source venv/bin/activate
 python -m pip install --upgrade pip --upgrade-strategy eager
-pip install sympy 'sympy<1.13' numpy matplotlib rich yfinance pandas scipy deep-translator skylight astropy-iers-data astroquery bioregistry mpmath pint earthpy h5py pyarrow plotly lmfit statsmodels uncertainties xarray anndata scanpy pysam dipy nibabel bioformats jupyter jax opt_einsum equinox splot freud-analysis spopt diffrax quantecon quantities sym spreg spglmg openmm
+pip install -r requirements.txt
 ```
 
 ### Notes on Package Compatibility
 
-The following packages have known compatibility issues with Python 3.15+:
-
-- **openmm**: No compatible versions available for Python 3.15+. Please use the latest available version (Python 3.14) or remove this dependency if not needed.
-- **GUDHI**: Requires Python 3.5-3.6 only and is incompatible with Python 3.12+. If you need GUDHI, use Python 3.6.
+The core calculator dependencies resolve for Python 3.15.3. Dave's much larger
+scientific package catalog is optional; install optional packages individually
+because each project sets its own Python and platform support range.
 
 ## Windows
 
-1. Install Python 3.12 or newer from [python.org](https://www.python.org/downloads/). **Dave 1.0.2 supports Python 3.10 through 3.15, including Python 3.15.3. Optional scientific packages may have separate version limits.**
+1. Install Python 3.12 or newer from [python.org](https://www.python.org/downloads/). **Dave 1.0.3 supports Python 3.10 through 3.15, including Python 3.15.3. Optional scientific packages may have separate version limits.**
 2. Open Command Prompt or PowerShell and move to the folder containing `dave_windows.py`.
-3. Run Dave. On first launch, Dave automatically installs any missing required packages from `requirements.txt`:
+3. Run Dave. On first launch, it installs any missing core dependencies; optional science packages are installed when needed:
    ```powershell
    python dave_windows.py
    ```
@@ -179,22 +176,21 @@ The following packages have known compatibility issues with Python 3.15+:
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip --upgrade-strategy eager
-pip install sympy 'sympy<1.13' numpy matplotlib rich yfinance pandas scipy deep-translator skylight astropy-iers-data astroquery bioregistry mpmath pint earthpy h5py pyarrow plotly lmfit statsmodels uncertainties xarray anndata scanpy pysam dipy nibabel bioformats jupyter jax opt_einsum equinox splot freud-analysis spopt diffrax quantecon quantities sym spreg spglmg openmm
+pip install -r requirements.txt
 ```
 
 ### Notes on Package Compatibility
 
-The following packages have known compatibility issues with Python 3.15+:
-
-- **openmm**: No compatible versions available for Python 3.15+. Please use the latest available version (Python 3.14) or remove this dependency if not needed.
-- **GUDHI**: Requires Python 3.5-3.6 only and is incompatible with Python 3.12+. If you need GUDHI, use Python 3.6.
+The core calculator dependencies resolve for Python 3.15.3. Dave's much larger
+scientific package catalog is optional; install optional packages individually
+because each project sets its own Python and platform support range.
 
 ## Android (Termux)
 
 1. Update Termux package list.
 2. Install Python 3: `pkg install python`. **Dave itself supports Python 3.15.3. Use Python 3.14 or earlier only when an optional dependency you need has no compatible Python 3.15 release.**
 3. Move to the folder containing `dave_android.py`.
-4. Run Dave. On first launch, Dave automatically installs any missing required packages from `requirements.txt`:
+4. Run Dave. On first launch, it installs any missing core dependencies; optional science packages are installed when needed:
    ```sh
    python dave_android.py
    ```
@@ -210,13 +206,13 @@ The following packages have known compatibility issues with Python 3.15+:
 python -m venv venv
 source venv/bin/activate
 python -m pip install --upgrade pip --upgrade-strategy eager
-pip install sympy 'sympy<1.13' numpy matplotlib rich yfinance pandas scipy deep-translator skylight astropy-iers-data astroquery bioregistry mpmath pint earthpy h5py pyarrow plotly lmfit statsmodels uncertainties xarray anndata scanpy pysam dipy nibabel bioformats jupyter jax opt_einsum equinox splot freud-analysis spopt diffrax quantecon quantities sym spreg spglmg openmm
+pip install -r requirements.txt
 ```
 
 ### Android-Specific Compatibility Notes
 
-- **openmm**: No compatible versions available. This dependency cannot be installed on Termux with current package availability. Consider removing this import if not needed for your use case, or use a different Python distribution that supports openmm.
-- **GUDHI**: Requires Python 3.5-3.6 only and is incompatible with Python 3.12+. If you need GUDHI, use Python 3.6 or an older compatible environment.
+Dave's core requirements support Python 3.15.3 where Termux provides compatible
+wheels. Optional scientific packages may have narrower platform support.
 
 ## Troubleshooting
 
@@ -226,7 +222,7 @@ If you encounter errors during installation:
 
 1. **Update pip**: `python -m pip install --upgrade pip`
 2. **Install in correct order**: Install core packages first (numpy, matplotlib), then scientific libraries (scipy, sympy), then optional advanced packages
-3. **Python version check**: The Dave 1.0.2 wheel supports Python 3.10 through 3.15.3. Check optional package compatibility individually; some specialized scientific libraries may lag new Python releases.
+3. **Python version check**: The Dave 1.0.3 wheel and core requirements support Python 3.10 through 3.15.3. Check optional package compatibility individually; specialized libraries may have narrower ranges.
 
 ## Features Overview
 
@@ -328,7 +324,7 @@ by typing `dave` at the Elemental prompt.
 Optional scientific libraries are not installed at startup; a feature reports
 an import error if its required package is unavailable. Install the optional
 chemistry dependency with `python3 -m pip install 'dave[chemistry]'` to enable
-Mendeleev-backed element properties.
+Mendeleev-backed element properties through `pip install 'dave[chemistry]'` on Python 3.11 through 3.15.
 
 Elemental is still evolving. In particular, `async for`,
 `async with`, async comprehensions, relative imports, and class metaclasses are
