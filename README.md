@@ -58,6 +58,10 @@ Dave supports over 150 scientific packages across multiple domains:
 - `pandas`: Data frames
 - `scipy`: Scientific computing
 
+Plotting is optional. Dave starts without Matplotlib; install it with
+`python -m pip install matplotlib` to enable graphing. The package build for
+your Python version must be available for plotting to work.
+
 **Astronomy:**
 - `astropy`, `skyfield`, `APLpy`, `astroML`, `astroplan`, `astropy_healpix`, `astropy_iers_data`, `astroquery`, `jplephem`, `poliastro`, `pyerfa`, `pyvo`, `reproject`, `sunpy`
 

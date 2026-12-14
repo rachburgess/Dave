@@ -34074,7 +34074,6 @@ required_packages = {
 
     "sympy": "sympy",
     "numpy": "numpy",
-    "matplotlib": "matplotlib",
     "rich": "rich",
     "yfinance": "yfinance",
     "pandas": "pandas",
@@ -37471,14 +37470,36 @@ import numpy as np
 np.seterr(divide='warn', invalid='warn', over='warn', under='warn')
 
 from fractions import Fraction
-import matplotlib
-try:
-    matplotlib.use("TkAgg")
-except:
-    matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+class _LazyPyplot:
+    """Load Matplotlib only when a plotting feature is first used."""
+    _module = None
 
-from mpl_toolkits.mplot3d import Axes3D
+    def __getattr__(self, name):
+        if self._module is None:
+            try:
+                import matplotlib
+                if sys.platform.startswith("linux") and not (
+                    os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")
+                ):
+                    matplotlib.use("Agg")
+                elif sys.platform.startswith("android"):
+                    matplotlib.use("Agg")
+                else:
+                    try:
+                        matplotlib.use("TkAgg")
+                    except Exception:
+                        matplotlib.use("Agg")
+                import matplotlib.pyplot as pyplot
+            except ImportError as error:
+                raise ImportError(
+                    "Plotting requires the optional Matplotlib package. Install it "
+                    "with 'python -m pip install matplotlib', then restart Dave."
+                ) from error
+            self._module = pyplot
+        return getattr(self._module, name)
+
+
+plt = _LazyPyplot()
 
 from rich.console import Console
 from rich.table import Table

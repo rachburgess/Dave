@@ -14,7 +14,6 @@ dependencies = [
     "numpy",
     "scipy",
     "sympy",
-    "matplotlib",
     "rich",
     "pandas",
     "yfinance",
@@ -37,6 +36,9 @@ dev = [
     "pytest",
     "black",
     "ruff",
+]
+plotting = [
+    "matplotlib",
 ]
 
 [project.urls]
