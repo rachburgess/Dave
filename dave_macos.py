@@ -1,47 +1,32 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
-# ==========================================================
-# AUTO-INSTALL REQUIRED PACKAGES
-# ==========================================================
+# Install only Dave's core runtime dependencies automatically. Optional science
+# packages are installed separately on demand so unsupported extras cannot block startup.
+import importlib.util as _import_util
 import subprocess
 import sys
-import os
 
-_REQUIREMENTS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "requirements.txt")
-
-# Pip package name → Python import name (when they differ)
-_PKG_IMPORT_MAP = {
-    "biopython": "Bio",
+_CORE_RUNTIME_PACKAGES = {
+    "requests": "requests",
+    "numpy>=2.0": "numpy",
+    "scipy": "scipy",
+    "sympy": "sympy",
+    "rich": "rich",
+    "pandas": "pandas",
+    "yfinance": "yfinance",
     "deep-translator": "deep_translator",
-    "nasa-exoplanet-archive": "NasaExoplanetArchive",
 }
-
-try:
-    with open(_REQUIREMENTS_FILE, "r") as _f:
-        _required_pkgs = [line.strip() for line in _f if line.strip() and not line.startswith("#")]
-except Exception:
-    _required_pkgs = []
-
-if _required_pkgs:
-    try:
-        import importlib.util as _ilu
-        _missing = []
-        for _pkg in _required_pkgs:
-            _base = _pkg.split("[")[0].split("=")[0].strip()
-            _import_name = _PKG_IMPORT_MAP.get(_base, _base.replace("-", "_").replace(".", "_"))
-            if _ilu.find_spec(_import_name) is None:
-                _missing.append(_pkg)
-        if _missing:
-            print(f"Installing missing packages: {', '.join(_missing)} ...", flush=True)
-            subprocess.check_call(
-                [sys.executable, "-m", "pip", "install", "--quiet"] + _missing,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-            print("Done.", flush=True)
-    except Exception:
-        pass
+_missing_core_packages = [
+    distribution
+    for distribution, import_name in _CORE_RUNTIME_PACKAGES.items()
+    if _import_util.find_spec(import_name) is None
+]
+if _missing_core_packages:
+    print("Installing Dave's core packages: " + ", ".join(_missing_core_packages), flush=True)
+    subprocess.check_call([
+        sys.executable, "-m", "pip", "install", *_missing_core_packages
+    ])
 
 SAVE_FILE = "variables.pkl"
 history = []
@@ -53,7 +38,17 @@ import sys
 sys.set_int_max_str_digits(0)
 
 import math
-from mendeleev import element
+def element(*arguments, **keywords):
+    """Access optional Mendeleev element data without blocking Dave startup."""
+    try:
+        from mendeleev import element as mendeleev_element
+    except ImportError as error:
+        raise ImportError(
+            "Mendeleev-backed element details are optional and are not available "
+            "for this Python/platform combination. The rest of Dave remains usable."
+        ) from error
+    return mendeleev_element(*arguments, **keywords)
+
 
 
 # ==========================================================
@@ -32819,7 +32814,6 @@ sys.set_int_max_str_digits(0)
 # =========================================================
 # AUTO INSTALL REQUIRED PACKAGES
 # =========================================================
-import scipy
 import sys
 import inspect
 import subprocess
@@ -38476,7 +38470,7 @@ def numerical_integral(expr, a, b):
     f = sp.lambdify(x, sympy.sympify(expr), "numpy")
     xs = np.linspace(float(a), float(b), 10000)
     ys = f(xs)
-    return np.trapz(ys, xs)
+    return np.trapezoid(ys, xs)
 
 # =========================================================
 # ROMAN NUMERALS

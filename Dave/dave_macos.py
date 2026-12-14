@@ -1,6 +1,34 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+# Install only Dave's core runtime dependencies automatically. Optional science
+# packages are installed separately on demand so unsupported extras cannot block startup.
+import importlib.util as _import_util
+import subprocess
+import sys
+
+_CORE_RUNTIME_PACKAGES = {
+    "requests": "requests",
+    "numpy>=2.0": "numpy",
+    "scipy": "scipy",
+    "sympy": "sympy",
+    "rich": "rich",
+    "pandas": "pandas",
+    "yfinance": "yfinance",
+    "deep-translator": "deep_translator",
+}
+_missing_core_packages = [
+    distribution
+    for distribution, import_name in _CORE_RUNTIME_PACKAGES.items()
+    if _import_util.find_spec(import_name) is None
+]
+if _missing_core_packages:
+    print("Installing Dave's core packages: " + ", ".join(_missing_core_packages), flush=True)
+    subprocess.check_call([
+        sys.executable, "-m", "pip", "install", *_missing_core_packages
+    ])
+
+
 import subprocess
 import sys
 import os
@@ -18,17 +46,10 @@ def element(*arguments, **keywords):
     try:
         from mendeleev import element as mendeleev_element
     except ImportError as error:
-        if sys.version_info >= (3, 15):
-            message = (
-                "Dave's element-property features need Mendeleev, whose current "
-                "release does not support Python 3.15. Use Python 3.14 or earlier "
-                "for those features."
-            )
-        else:
-            message = (
-                "Dave's element-property features require the optional "
-                "mendeleev package."
-            )
+        message = (
+            "Mendeleev-backed element details require the optional chemistry "
+            "extra. Install it with `python -m pip install 'dave[chemistry]'`."
+        )
         raise ImportError(message) from error
     return mendeleev_element(*arguments, **keywords)
 
@@ -32795,7 +32816,6 @@ https://www.python.org/downloads/
 # =========================================================
 # AUTO INSTALL REQUIRED PACKAGES
 # =========================================================
-import scipy
 import sys
 import inspect
 import subprocess
@@ -38434,7 +38454,7 @@ def numerical_integral(expr, a, b):
     f = sp.lambdify(x, sympy.sympify(expr), "numpy")
     xs = np.linspace(float(a), float(b), 10000)
     ys = f(xs)
-    return np.trapz(ys, xs)
+    return np.trapezoid(ys, xs)
 
 # =========================================================
 # ROMAN NUMERALS
