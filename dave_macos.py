@@ -2136,62 +2136,6 @@ def altaz(
 # DIFFRAX — ODE SOLVER
 # ==========================================================
 
-def diffrax_ode(
-    derivative,
-    y0,
-    t0=0.0,
-    t1=1.0,
-    dt=0.01
-):
-    """
-    Solve a simple ODE using Diffrax.
-
-    derivative(t, y) must return dy/dt.
-
-    Example:
-        diffrax_ode(
-            lambda t, y: -y,
-            1.0,
-            0,
-            5,
-            0.1
-        )
-    """
-
-    import jax
-    import jax.numpy as jnp
-    import diffrax
-
-    def rhs(t, y, args):
-        return derivative(t, y)
-
-    term = diffrax.ODETerm(rhs)
-
-    solver = diffrax.Tsit5()
-
-    saveat = diffrax.SaveAt(
-        ts=jnp.arange(
-            t0,
-            t1 + dt,
-            dt
-        )
-    )
-
-    solution = diffrax.diffeqsolve(
-        term,
-        solver,
-        t0=t0,
-        t1=t1,
-        dt0=dt,
-        y0=jnp.asarray(y0),
-        saveat=saveat
-    )
-
-    return {
-        "times": solution.ts,
-        "values": solution.ys
-    }
-
 
 # ==========================================================
 # DYNAMIQS — QUANTUM STATE
@@ -2254,216 +2198,31 @@ def equinox_linear(
 # LINEAX — LINEAR SYSTEM
 # ==========================================================
 
-def lineax_solve(
-    matrix,
-    vector
-):
-    """
-    Solve A x = b using Lineax.
-    """
-
-    import jax.numpy as jnp
-    import lineax as lx
-
-    A = jnp.asarray(
-        matrix
-    )
-
-    b = jnp.asarray(
-        vector
-    )
-
-    operator = lx.MatrixLinearOperator(
-        A,
-        lx.PresetLinear()
-    )
-
-    solver = lx.AutoLinearSolver(
-        well_posed=True
-    )
-
-    solution = lx.linear_solve(
-        operator,
-        b,
-        solver
-    )
-
-    return solution.value
-
 
 # ==========================================================
 # OPTIMISTIX — OPTIMIZATION
 # ==========================================================
-
-def optimistix_minimize(
-    function,
-    initial_value
-):
-    """
-    Minimize a scalar function using Optimistix.
-    """
-
-    import jax
-    import jax.numpy as jnp
-    import optimistix as optx
-
-    def objective(x, args):
-        return function(x)
-
-    solver = optx.BFGS(
-        rtol=1e-8,
-        atol=1e-8
-    )
-
-    result = optx.minimise(
-        objective,
-        solver,
-        jnp.asarray(
-            initial_value
-        ),
-        options={}
-    )
-
-    return result.value
 
 
 # ==========================================================
 # OPT_EINSUM — OPTIMIZED EINSTEIN SUM
 # ==========================================================
 
-def optimized_einsum(
-    expression,
-    *arrays
-):
-    """
-    Perform an optimized Einstein summation.
-
-    Example:
-        optimized_einsum(
-            "ij,jk->ik",
-            A,
-            B
-        )
-    """
-
-    import opt_einsum
-
-    return opt_einsum.contract(
-        expression,
-        *arrays
-    )
-
 
 # ==========================================================
 # EMCEE — MCMC SAMPLING
 # ==========================================================
-
-def emcee_sample(
-    log_probability,
-    initial_positions,
-    steps=100
-):
-    """
-    Run an affine-invariant MCMC sampler.
-
-    log_probability(position) should return
-    the logarithmic probability.
-    """
-
-    import numpy as np
-    import emcee
-
-    initial_positions = np.asarray(
-        initial_positions,
-        dtype=float
-    )
-
-    walkers, dimensions = (
-        initial_positions.shape
-    )
-
-    sampler = emcee.EnsembleSampler(
-        walkers,
-        dimensions,
-        log_probability
-    )
-
-    sampler.run_mcmc(
-        initial_positions,
-        steps,
-        progress=False
-    )
-
-    return sampler
 
 
 # ==========================================================
 # FORMULAIC — FORMULA PARSING
 # ==========================================================
 
-def formulaic_design_matrix(
-    formula,
-    data
-):
-    """
-    Create a design matrix using Formulaic.
-
-    Example:
-        formulaic_design_matrix(
-            "y ~ x1 + x2",
-            data
-        )
-    """
-
-    from formulaic import model_matrix
-
-    return model_matrix(
-        formula,
-        data
-    )
-
 
 # ==========================================================
 # GUDHI — SIMPLICIAL COMPLEX
 # ==========================================================
 
-def gudhi_simplex_tree(
-    simplices
-):
-    """
-    Build a GUDHI simplex tree.
-
-    Example:
-        gudhi_simplex_tree(
-            [[0, 1], [1, 2], [0, 2]]
-        )
-    """
-
-    import gudhi
-
-    tree = gudhi.SimplexTree()
-
-    for simplex in simplices:
-        tree.insert(
-            simplex
-        )
-
-    return tree
-
-
-def gudhi_persistence(
-    simplices
-):
-    """
-    Calculate persistent homology
-    from a simplicial complex.
-    """
-
-    tree = gudhi_simplex_tree(
-        simplices
-    )
-
-    return tree.persistence()
 
 # ==========================================================
 # BIOLOGY / GENOMICS FEATURES
@@ -2703,26 +2462,6 @@ def mdanalysis_distance_matrix(
 # MDTRAJ — RMSD
 # ==========================================================
 
-def mdtraj_rmsd(
-    trajectory,
-    reference=None
-):
-    """
-    Calculate RMSD using MDTraj.
-
-    trajectory may be an MDTraj Trajectory object.
-    """
-
-    import mdtraj as md
-
-    if reference is None:
-        reference = trajectory
-
-    return md.rmsd(
-        trajectory,
-        reference
-    )
-
 
 # ==========================================================
 # MDTRAJ — RADIUS OF GYRATION
@@ -2887,41 +2626,6 @@ def altair_chart(
 # XARRAY — DATA ARRAY
 # ==========================================================
 
-def xarray_dataarray(
-    data,
-    dims=None,
-    coords=None,
-    name=None
-):
-    """
-    Create an xarray DataArray.
-    """
-
-    import xarray as xr
-
-    return xr.DataArray(
-        data,
-        dims=dims,
-        coords=coords,
-        name=name
-    )
-
-
-def xarray_dataset(
-    variables
-):
-    """
-    Create an xarray Dataset.
-
-    variables should be a dictionary.
-    """
-
-    import xarray as xr
-
-    return xr.Dataset(
-        variables
-    )
-
 
 # ==========================================================
 # ZARR — IN-MEMORY ARRAY
@@ -3005,37 +2709,6 @@ def nibabel_image(
 # ==========================================================
 # PYWAVELETS — DISCRETE WAVELET TRANSFORM
 # ==========================================================
-
-def wavelet_decompose(
-    data,
-    wavelet="db1"
-):
-    """
-    Perform a 1-D discrete wavelet transform.
-    """
-
-    import pywt
-
-    return pywt.wavedec(
-        data,
-        wavelet
-    )
-
-
-def wavelet_reconstruct(
-    coefficients,
-    wavelet="db1"
-):
-    """
-    Reconstruct a signal from wavelet coefficients.
-    """
-
-    import pywt
-
-    return pywt.waverec(
-        coefficients,
-        wavelet
-    )
 
 
 # ==========================================================
@@ -3141,25 +2814,6 @@ def dipy_tensor_fit(
 # ==========================================================
 # FOLIUM — MAP
 # ==========================================================
-
-def folium_map(
-    latitude=0,
-    longitude=0,
-    zoom=2
-):
-    """
-    Create an interactive Folium map.
-    """
-
-    import folium
-
-    return folium.Map(
-        location=[
-            latitude,
-            longitude
-        ],
-        zoom_start=zoom
-    )
 
 
 # ==========================================================
@@ -6069,45 +5723,6 @@ files already stored on the computer.
 # BIOLOGY PACKAGE LOADERS
 # ==========================================================
 
-def _get_anndata():
-    """
-    Load AnnData lazily.
-    """
-
-    return load_scientific_package("anndata")
-
-
-def _get_biom():
-    """
-    Load biom-format lazily.
-    """
-
-    return load_scientific_package("biom-format")
-
-
-def _get_biopython():
-    """
-    Load Biopython lazily.
-    """
-
-    return load_scientific_package("biopython")
-
-
-def _get_bioregistry():
-    """
-    Load Bioregistry lazily.
-    """
-
-    return load_scientific_package("bioregistry")
-
-
-def _get_biotite():
-    """
-    Load Biotite lazily.
-    """
-
-    return load_scientific_package("biotite")
-
 
 # ==========================================================
 # ANNDATA
@@ -7036,19 +6651,6 @@ def protein_sequence_valid(
 # BIOREGISTRY
 # ==========================================================
 
-def bioregistry_normalize(
-    identifier
-):
-    """
-    Normalize a biological resource identifier.
-    """
-
-    module = _get_bioregistry()
-
-    return module.normalize_identifier(
-        identifier
-    )
-
 
 # ==========================================================
 # BIOREGISTRY — CURIE
@@ -7151,19 +6753,6 @@ def bioregistry_resource(
 # BIOTITE — SEQUENCE
 # ==========================================================
 
-def biotite_dna(
-    sequence
-):
-    """
-    Create a Biotite DNA sequence object.
-    """
-
-    module = _get_biotite()
-
-    return module.sequence.NucleotideSequence(
-        str(sequence)
-    )
-
 
 # ==========================================================
 # BIOTITE — RNA
@@ -7187,19 +6776,6 @@ def biotite_rna(
 # ==========================================================
 # BIOTITE — PROTEIN
 # ==========================================================
-
-def biotite_protein(
-    sequence
-):
-    """
-    Create a Biotite protein sequence.
-    """
-
-    module = _get_biotite()
-
-    return module.sequence.ProteinSequence(
-        str(sequence)
-    )
 
 
 # ==========================================================
@@ -7907,61 +7483,6 @@ STATUS / TESTING
 # PACKAGE LOADERS
 # ==========================================================
 
-def _get_dendropy():
-    """
-    Load DendroPy lazily.
-    """
-
-    return load_scientific_package("DendroPy")
-
-
-def _get_msprime():
-    """
-    Load msprime lazily.
-    """
-
-    return load_scientific_package("msprime")
-
-
-def _get_pybedtools():
-    """
-    Load pybedtools lazily.
-    """
-
-    return load_scientific_package("pybedtools")
-
-
-def _get_pysam():
-    """
-    Load pysam lazily.
-    """
-
-    return load_scientific_package("pysam")
-
-
-def _get_scanpy():
-    """
-    Load Scanpy lazily.
-    """
-
-    return load_scientific_package("scanpy")
-
-
-def _get_skbio():
-    """
-    Load scikit-bio lazily.
-    """
-
-    return load_scientific_package("scikit-bio")
-
-
-def _get_tskit():
-    """
-    Load tskit lazily.
-    """
-
-    return load_scientific_package("tskit")
-
 
 # ==========================================================
 # DENDROPY — READ NEWICK TREE
@@ -8224,53 +7745,10 @@ def msprime_simulate_ancestry(
 # MSPRIME — MUTATIONS
 # ==========================================================
 
-def msprime_simulate_mutations(
-    ancestry,
-    mutation_rate=1e-8,
-    random_seed=None
-):
-    """
-    Add mutations to an ancestry simulation.
-    """
-
-    msprime = _get_msprime()
-
-    return msprime.sim_mutations(
-        ancestry,
-        rate=mutation_rate,
-        random_seed=random_seed
-    )
-
 
 # ==========================================================
 # MSPRIME — FULL SIMULATION
 # ==========================================================
-
-def msprime_simulate(
-    samples=10,
-    sequence_length=10_000,
-    recombination_rate=1e-8,
-    mutation_rate=1e-8,
-    population_size=10_000,
-    random_seed=None
-):
-    """
-    Perform a complete ancestry + mutation simulation.
-    """
-
-    ancestry = msprime_simulate_ancestry(
-        samples=samples,
-        sequence_length=sequence_length,
-        recombination_rate=recombination_rate,
-        population_size=population_size,
-        random_seed=random_seed
-    )
-
-    return msprime_simulate_mutations(
-        ancestry,
-        mutation_rate=mutation_rate,
-        random_seed=random_seed
-    )
 
 
 # ==========================================================
@@ -8957,111 +8435,25 @@ def scanpy_log_transform(
 # SCANPY — HIGHLY VARIABLE GENES
 # ==========================================================
 
-def scanpy_highly_variable_genes(
-    data,
-    n_top_genes=2000
-):
-    """
-    Identify highly variable genes.
-    """
-
-    scanpy = _get_scanpy()
-
-    scanpy.pp.highly_variable_genes(
-        data,
-        n_top_genes=n_top_genes
-    )
-
-    return data
-
 
 # ==========================================================
 # SCANPY — PCA
 # ==========================================================
-
-def scanpy_pca(
-    data,
-    n_comps=50
-):
-    """
-    Calculate principal components.
-    """
-
-    scanpy = _get_scanpy()
-
-    scanpy.pp.pca(
-        data,
-        n_comps=n_comps
-    )
-
-    return data
 
 
 # ==========================================================
 # SCANPY — NEIGHBOR GRAPH
 # ==========================================================
 
-def scanpy_neighbors(
-    data,
-    n_neighbors=15
-):
-    """
-    Compute a neighborhood graph.
-    """
-
-    scanpy = _get_scanpy()
-
-    scanpy.pp.neighbors(
-        data,
-        n_neighbors=n_neighbors
-    )
-
-    return data
-
 
 # ==========================================================
 # SCANPY — UMAP
 # ==========================================================
 
-def scanpy_umap(
-    data
-):
-    """
-    Calculate a UMAP embedding.
-    """
-
-    scanpy = _get_scanpy()
-
-    scanpy.tl.umap(
-        data
-    )
-
-    return data
-
 
 # ==========================================================
 # SCANPY — LEIDEN CLUSTERING
 # ==========================================================
-
-def scanpy_leiden(
-    data,
-    resolution=1.0
-):
-    """
-    Perform Leiden community clustering.
-
-    The exact clustering dependencies may vary with the
-    installed Scanpy version.
-    """
-
-    scanpy = _get_scanpy()
-
-    scanpy.tl.leiden(
-        data,
-        resolution=resolution
-    )
-
-    return data
 
 
 # ==========================================================
@@ -9111,54 +8503,15 @@ def scanpy_save(
 # SCIKIT-BIO — DNA
 # ==========================================================
 
-def skbio_dna(
-    sequence
-):
-    """
-    Create a scikit-bio DNA object.
-    """
-
-    module = _get_skbio()
-
-    return module.DNA(
-        str(sequence)
-    )
-
 
 # ==========================================================
 # SCIKIT-BIO — RNA
 # ==========================================================
 
-def skbio_rna(
-    sequence
-):
-    """
-    Create a scikit-bio RNA object.
-    """
-
-    module = _get_skbio()
-
-    return module.RNA(
-        str(sequence)
-    )
-
 
 # ==========================================================
 # SCIKIT-BIO — PROTEIN
 # ==========================================================
-
-def skbio_protein(
-    sequence
-):
-    """
-    Create a scikit-bio protein object.
-    """
-
-    module = _get_skbio()
-
-    return module.Protein(
-        str(sequence)
-    )
 
 
 # ==========================================================
@@ -9323,56 +8676,10 @@ def skbio_faith_pd(
 # TSKIT — LOAD TREE SEQUENCE
 # ==========================================================
 
-def tskit_load(
-    filename
-):
-    """
-    Load a tree sequence.
-    """
-
-    tskit = _get_tskit()
-
-    return tskit.load(
-        filename
-    )
-
 
 # ==========================================================
 # TSKIT — SUMMARY
 # ==========================================================
-
-def tskit_summary(
-    ts
-):
-    """
-    Return basic tree-sequence statistics.
-    """
-
-    return {
-        "sequence_length":
-            ts.sequence_length,
-
-        "num_trees":
-            ts.num_trees,
-
-        "num_nodes":
-            ts.num_nodes,
-
-        "num_edges":
-            ts.num_edges,
-
-        "num_individuals":
-            ts.num_individuals,
-
-        "num_populations":
-            ts.num_populations,
-
-        "num_sites":
-            ts.num_sites,
-
-        "num_mutations":
-            ts.num_mutations,
-    }
 
 
 # ==========================================================
@@ -9428,22 +8735,6 @@ def tskit_tree_newick(
 # ==========================================================
 # TSKIT — DIVERSITY
 # ==========================================================
-
-def tskit_diversity(
-    ts,
-    samples=None
-):
-    """
-    Calculate nucleotide diversity.
-    """
-
-    if samples is None:
-
-        return ts.diversity()
-
-    return ts.diversity(
-        samples=samples
-    )
 
 
 # ==========================================================
@@ -10229,12 +9520,6 @@ STATUS / TESTING
 # PACKAGE LOADERS
 # ==========================================================
 
-def _get_freud():
-    """
-    Load freud lazily.
-    """
-    return load_scientific_package("freud")
-
 
 def _get_matminer():
     """
@@ -10261,68 +9546,10 @@ def _get_periodictable():
 # FREUD — BASIC BOX
 # ==========================================================
 
-def freud_box(
-    lx,
-    ly=None,
-    lz=None
-):
-    """
-    Create a freud simulation box.
-
-    One value:
-        cubic box
-
-    Three values:
-        rectangular box
-    """
-
-    freud = _get_freud()
-
-    if ly is None:
-        ly = lx
-
-    if lz is None:
-        lz = lx
-
-    return freud.box.Box(
-        Lx=float(lx),
-        Ly=float(ly),
-        Lz=float(lz)
-    )
-
 
 # ==========================================================
 # FREUD — RDF
 # ==========================================================
-
-def freud_rdf(
-    positions,
-    box,
-    r_max,
-    bins=100
-):
-    """
-    Calculate a radial distribution function g(r).
-
-    positions should be an Nx3 array-like object.
-    """
-
-    freud = _get_freud()
-
-    rdf = freud.density.RDF(
-        bins=int(bins),
-        r_max=float(r_max)
-    )
-
-    rdf.compute(
-        system=(box, positions)
-    )
-
-    return {
-        "r": rdf.bin_centers,
-        "g_r": rdf.rdf,
-        "rdf": rdf
-    }
 
 
 # ==========================================================
@@ -12122,69 +11349,10 @@ TESTING
 # PACKAGE LOADERS
 # ==========================================================
 
-def _get_pubchempy():
-    """
-    Load PubChemPy lazily.
-    """
-    return load_scientific_package("pubchempy")
-
-
-def _get_pymatgen():
-    """
-    Load pymatgen lazily.
-    """
-    return load_scientific_package("pymatgen")
-
-
-def _get_pyrolite():
-    """
-    Load pyrolite lazily.
-    """
-    return load_scientific_package("pyrolite")
-
-
-def _get_rdkit():
-    """
-    Load RDKit lazily.
-    """
-    return load_scientific_package("rdkit")
-
-
-def _get_spglib():
-    """
-    Load spglib lazily.
-    """
-    return load_scientific_package("spglib")
-
 
 # ==========================================================
 # PUBCHEMPY — SEARCH BY NAME
 # ==========================================================
-
-def pubchem_search(
-    query,
-    namespace="name"
-):
-    """
-    Search PubChem for compounds.
-
-    namespace may be:
-        name
-        cid
-        smiles
-        inchikey
-        formula
-        synonym
-    """
-
-    pcp = _get_pubchempy()
-
-    compounds = pcp.get_compounds(
-        str(query),
-        namespace
-    )
-
-    return compounds
 
 
 # ==========================================================
@@ -12401,19 +11569,6 @@ def pubchem_substructure_search(
 # ==========================================================
 # PYMatGEN — COMPOSITION
 # ==========================================================
-
-def pymatgen_composition(
-    formula
-):
-    """
-    Create a pymatgen Composition object.
-    """
-
-    from pymatgen.core import Composition
-
-    return Composition(
-        str(formula)
-    )
 
 
 # ==========================================================
@@ -12823,40 +11978,10 @@ def rdkit_smiles(
 # RDKIT — MOLECULAR FORMULA
 # ==========================================================
 
-def rdkit_formula(
-    molecule
-):
-    """
-    Calculate the molecular formula of an RDKit molecule.
-    """
-
-    from rdkit.Chem import (
-        rdMolDescriptors
-    )
-
-    return rdMolDescriptors.CalcMolFormula(
-        molecule
-    )
-
 
 # ==========================================================
 # RDKIT — MOLECULAR WEIGHT
 # ==========================================================
-
-def rdkit_molecular_weight(
-    molecule
-):
-    """
-    Calculate molecular weight.
-    """
-
-    from rdkit.Chem import (
-        Descriptors
-    )
-
-    return Descriptors.MolWt(
-        molecule
-    )
 
 
 # ==========================================================
@@ -14235,15 +13360,6 @@ def _get_fluids():
     return load_scientific_package("fluids")
 
 
-def _get_radioactivedecay():
-    """
-    Load radioactivedecay lazily.
-    """
-    return load_scientific_package(
-        "radioactivedecay"
-    )
-
-
 # ==========================================================
 # CHEMICALS — CONSTANT LOOKUP
 # ==========================================================
@@ -15144,19 +14260,6 @@ def fluids_stokes_velocity(
 # RADIOACTIVEDECAY — NUCLIDE
 # ==========================================================
 
-def radioactive_nuclide(
-    nuclide
-):
-    """
-    Create a radioactivedecay Nuclide object.
-    """
-
-    import radioactivedecay as rd
-
-    return rd.Nuclide(
-        str(nuclide)
-    )
-
 
 # ==========================================================
 # RADIOACTIVEDECAY — DECAY CONSTANT
@@ -15180,22 +14283,6 @@ def radioactive_decay_constant(
 # RADIOACTIVEDECAY — HALF LIFE
 # ==========================================================
 
-def radioactive_half_life(
-    nuclide
-):
-    """
-    Return the half-life of a radionuclide.
-
-    Example:
-
-        radioactive_half_life("U-238")
-    """
-
-    isotope = radioactive_nuclide(
-        nuclide
-    )
-
-    return isotope.half_life()
 
 # ==========================================================
 # RADIOACTIVEDECAY — ACTIVITY
@@ -15947,10 +15034,6 @@ def _get_unyt():
     return load_scientific_package("unyt")
 
 
-def _get_quantities():
-    return load_scientific_package("quantities")
-
-
 def _get_lmfit():
     return load_scientific_package("lmfit")
 
@@ -15965,10 +15048,6 @@ def _get_qmsolve():
 
 def _get_quantecon():
     return load_scientific_package("quantecon")
-
-
-def _get_plasmapy():
-    return load_scientific_package("plasmapy")
 
 
 def _get_metpy():
@@ -17187,19 +16266,6 @@ def plasma_particle_info(symbol):
         "mass": particle.mass,
         "charge": particle.charge,
     }
-
-def plasma_particle(
-    symbol
-):
-    """
-    Create a PlasmaPy Particle.
-    """
-
-    from plasmapy.particles import Particle
-
-    return Particle(
-        str(symbol)
-    )
 
 
 # ==========================================================
@@ -22449,156 +21515,17 @@ TESTING
 # PACKAGE LOADERS
 # ==========================================================
 
-def _get_affine():
-    return load_scientific_package("affine")
-
-
-def _get_earthpy():
-    return load_scientific_package("earthpy")
-
-
-def _get_esda():
-    return load_scientific_package("esda")
-
-
-def _get_flopy():
-    return load_scientific_package("flopy")
-
 
 def _get_gdal():
     return load_scientific_package("GDAL")
-
-
-def _get_gempy():
-    return load_scientific_package("gempy")
-
-
-def _get_gempy_engine():
-    return load_scientific_package("gempy_engine")
-
-
-def _get_geographiclib():
-    return load_scientific_package("geographiclib")
-
-
-def _get_geopandas():
-    return load_scientific_package("geopandas")
-
-
-def _get_geopy():
-    return load_scientific_package("geopy")
-
-
-def _get_giddy():
-    return load_scientific_package("giddy")
-
-
-def _get_libpysal():
-    return load_scientific_package("libpysal")
-
-
-def _get_mapclassify():
-    return load_scientific_package("mapclassify")
-
-
-def _get_momepy():
-    return load_scientific_package("momepy")
-
-
-def _get_movingpandas():
-    return load_scientific_package("movingpandas")
-
-
-def _get_osmnx():
-    return load_scientific_package("osmnx")
-
-
-def _get_pydeck():
-    return load_scientific_package("pydeck")
-
-
-def _get_pyogrio():
-    return load_scientific_package("pyogrio")
-
-
-def _get_pyproj():
-    return load_scientific_package("pyproj")
 
 
 def _get_pysal():
     return load_scientific_package("pysal")
 
 
-def _get_pyregion():
-    return load_scientific_package("pyregion")
-
-
-def _get_rasterio():
-    return load_scientific_package("rasterio")
-
-
-def _get_rasterstats():
-    return load_scientific_package("rasterstats")
-
-
-def _get_rtree():
-    return load_scientific_package("rtree")
-
-
-def _get_shapely():
-    return load_scientific_package("shapely")
-
-
-def _get_spaghetti():
-    return load_scientific_package("spaghetti")
-
-
-def _get_spglm():
-    return load_scientific_package("spglm")
-
-
-def _get_spint():
-    return load_scientific_package("spint")
-
-
-def _get_splot():
-    return load_scientific_package("splot")
-
-
-def _get_spml():
-    return load_scientific_package("spml")
-
-
-def _get_spopt():
-    return load_scientific_package("spopt")
-
-
 def _get_spreg():
     return load_scientific_package("spreg")
-
-
-def _get_striplog():
-    return load_scientific_package("striplog")
-
-
-def _get_tobler():
-    return load_scientific_package("tobler")
-
-
-def _get_topologicpy():
-    return load_scientific_package("topologicpy")
-
-
-def _get_wellpathpy():
-    return load_scientific_package("wellpathpy")
-
-
-def _get_welly():
-    return load_scientific_package("welly")
-
-
-def _get_xyzservices():
-    return load_scientific_package("xyzservices")
 
 
 # ==========================================================
@@ -22709,20 +21636,6 @@ def geo_length(
 # ==========================================================
 # SHAPELY — DISTANCE
 # ==========================================================
-
-def geo_distance(
-    geometry_a,
-    geometry_b
-):
-    """
-    Calculate planar geometry distance.
-    """
-
-    return float(
-        geometry_a.distance(
-            geometry_b
-        )
-    )
 
 
 # ==========================================================
@@ -22858,85 +21771,20 @@ def geopandas_create(
 # GEOPANDAS — READ FILE
 # ==========================================================
 
-def geopandas_read(
-    filename,
-    **kwargs
-):
-    """
-    Read a spatial vector dataset.
-    """
-
-    import geopandas as gpd
-
-    return gpd.read_file(
-        str(filename),
-        **kwargs
-    )
-
 
 # ==========================================================
 # GEOPANDAS — WRITE FILE
 # ==========================================================
-
-def geopandas_write(
-    dataframe,
-    filename,
-    driver=None
-):
-    """
-    Write a GeoDataFrame.
-    """
-
-    kwargs = {}
-
-    if driver is not None:
-        kwargs["driver"] = driver
-
-    dataframe.to_file(
-        str(filename),
-        **kwargs
-    )
-
-    return filename
 
 
 # ==========================================================
 # GEOPANDAS — REPROJECT
 # ==========================================================
 
-def geopandas_reproject(
-    dataframe,
-    crs
-):
-    """
-    Reproject a GeoDataFrame.
-    """
-
-    return dataframe.to_crs(
-        crs
-    )
-
 
 # ==========================================================
 # GEOPANDAS — SPATIAL JOIN
 # ==========================================================
-
-def geopandas_spatial_join(
-    left,
-    right,
-    predicate="intersects"
-):
-    """
-    Perform a spatial join.
-    """
-
-    import geopandas as gpd
-
-    return gpd.sjoin(
-        left,
-        right,
-        predicate=str(predicate)
-    )
 
 
 # ==========================================================
@@ -23181,58 +22029,10 @@ def geopy_reverse(
 # AFFINE — TRANSFORMATION
 # ==========================================================
 
-def affine_transform(
-    x,
-    y,
-    a=1,
-    b=0,
-    c=0,
-    d=0,
-    e=1,
-    f=0
-):
-    """
-    Apply an affine transformation.
-
-        x' = ax + by + c
-        y' = dx + ey + f
-    """
-
-    from affine import Affine
-
-    transform = Affine(
-        float(a),
-        float(b),
-        float(c),
-        float(d),
-        float(e),
-        float(f)
-    )
-
-    return transform * (
-        float(x),
-        float(y)
-    )
-
 
 # ==========================================================
 # RASTERIO — OPEN RASTER
 # ==========================================================
-
-def raster_open(
-    filename,
-    mode="r"
-):
-    """
-    Open a raster dataset.
-    """
-
-    import rasterio
-
-    return rasterio.open(
-        str(filename),
-        str(mode)
-    )
 
 
 # ==========================================================
@@ -23281,24 +22081,6 @@ def raster_summary(
 # ==========================================================
 # RASTERIO — READ BAND
 # ==========================================================
-
-def raster_read_band(
-    filename,
-    band=1
-):
-    """
-    Read a raster band into an array.
-    """
-
-    import rasterio
-
-    with rasterio.open(
-        str(filename)
-    ) as dataset:
-
-        return dataset.read(
-            int(band)
-        )
 
 
 # ==========================================================
@@ -23875,32 +22657,10 @@ def pydeck_points(
 # XYZ SERVICES — PROVIDER LIST
 # ==========================================================
 
-def xyzservices_providers():
-    """
-    Return available XYZ tile providers.
-    """
-
-    import xyzservices.providers as providers
-
-    return providers
-
 
 # ==========================================================
 # PYREGION — READ REGION FILE
 # ==========================================================
-
-def pyregion_read(
-    filename
-):
-    """
-    Read a DS9 region file.
-    """
-
-    import pyregion
-
-    return pyregion.open(
-        str(filename)
-    )
 
 
 # ==========================================================
@@ -23933,59 +22693,10 @@ def flopy_status():
 # FLOPY — MODEL SUMMARY
 # ==========================================================
 
-def flopy_model_summary(
-    model
-):
-    """
-    Summarize a FloPy model.
-    """
-
-    result = {}
-
-    for attribute in (
-        "name",
-        "model_ws",
-        "exe_name",
-        "version",
-    ):
-
-        if hasattr(
-            model,
-            attribute
-        ):
-
-            result[attribute] = getattr(
-                model,
-                attribute
-            )
-
-    return result
-
 
 # ==========================================================
 # STRIPLOG — LOG STATUS
 # ==========================================================
-
-def striplog_status():
-    """
-    Return Striplog availability.
-    """
-
-    module = _get_striplog()
-
-    return {
-        "available":
-            module is not None,
-
-        "version":
-            getattr(
-                module,
-                "__version__",
-                "unknown"
-            )
-            if module is not None
-            else None,
-    }
 
 
 # ==========================================================
@@ -24044,52 +22755,10 @@ def wellpathpy_status():
 # TOPOLOGICPY — STATUS
 # ==========================================================
 
-def topologicpy_status():
-    """
-    Return TopologicPy availability.
-    """
-
-    module = _get_topologicpy()
-
-    return {
-        "available":
-            module is not None,
-
-        "version":
-            getattr(
-                module,
-                "__version__",
-                "unknown"
-            )
-            if module is not None
-            else None,
-    }
-
 
 # ==========================================================
 # GEMPY — GEOLOGICAL MODEL STATUS
 # ==========================================================
-
-def gempy_status():
-    """
-    Return GemPy availability.
-    """
-
-    module = _get_gempy()
-
-    return {
-        "available":
-            module is not None,
-
-        "version":
-            getattr(
-                module,
-                "__version__",
-                "unknown"
-            )
-            if module is not None
-            else None,
-    }
 
 
 # ==========================================================
@@ -27307,10 +25976,6 @@ def _get_mrcfile():
 
 def _get_tifffile():
     return load_scientific_package("tifffile")
-
-
-def _get_folium():
-    return load_scientific_package("folium")
 
 
 def _get_contourpy():
@@ -32186,10 +30851,6 @@ def _get_pymatgen():
     return load_scientific_package("pymatgen")
 
 
-def _get_spglib():
-    return load_scientific_package("spglib")
-
-
 def _get_pyrolite():
     return load_scientific_package("pyrolite")
 
@@ -34891,7 +33552,6 @@ def standard_error_of_mean(samples):
     return sd / math.sqrt(len(values))
 
 
-
 def acoustic_sound_pressure_level_db(rms_pressure_pa, reference_pressure_pa=20e-6):
     """Calculate sound pressure level in dB re a positive reference pressure."""
     pressure, reference = _science_finite_values(
@@ -35245,8 +33905,6 @@ def population_exponential_projection(initial_population, growth_rate_per_time,
     if initial < 0 or elapsed < 0:
         raise ValueError("Initial population and elapsed time must be non-negative.")
     return initial * math.exp(rate * elapsed)
-
-
 
 
 def saturation_vapor_pressure_kpa(temperature_c):
@@ -37934,11 +36592,6 @@ import statistics
 
 # ---------------- MATRIX ----------------
 
-def matrix_trace(A):
-    return sp.Matrix(A).trace()
-
-def atomic_mass(symbol):
-    return element(symbol).atomic_weight
 
 def density_element(symbol):
     return element(symbol).density
@@ -38009,108 +36662,9 @@ def find_element(name):
 
     return None
 
-def matrix_norm(A):
-    return float(sp.Matrix(A).norm())
-
-def matrix_rref(A):
-    return sp.Matrix(A).rref()[0]
-
-def matrix_columnspace(A):
-    return sp.Matrix(A).columnspace()
-
-def matrix_rowspace(A):
-    return sp.Matrix(A).rowspace()
-
-def characteristic_polynomial(A):
-    return sp.Matrix(A).charpoly().as_expr()
 
 # ---------------- STATISTICS ----------------
 
-def quartiles(data):
-    data = sorted(data)
-    n = len(data)
-
-    q2 = statistics.median(data)
-
-    if n % 2 == 0:
-        lower = data[:n//2]
-        upper = data[n//2:]
-    else:
-        lower = data[:n//2]
-        upper = data[n//2+1:]
-
-    q1 = statistics.median(lower)
-    q3 = statistics.median(upper)
-
-    return (q1, q2, q3)
-
-def iqr(data):
-    q1, _, q3 = quartiles(data)
-    return q3 - q1
-
-def covariance(x, y):
-    return np.cov(x, y, bias=False)[0][1]
-
-def correlation(x, y):
-    return np.corrcoef(x, y)[0][1]
-
-def z_scores(data):
-    mean = statistics.mean(data)
-    std = statistics.stdev(data)
-    return [(x-mean)/std for x in data]
-
-def moving_average(data, n):
-    return [
-        sum(data[i:i+n])/n
-        for i in range(len(data)-n+1)
-    ]
-
-def skewness(data):
-    x = np.array(data)
-    m = np.mean(x)
-    s = np.std(x)
-    return np.mean(((x-m)/s)**3)
-
-def kurtosis(data):
-    x = np.array(data)
-    m = np.mean(x)
-    s = np.std(x)
-    return np.mean(((x-m)/s)**4) - 3
-
-def geometric_mean(data):
-    return math.prod(data) ** (1 / len(data)) if data else 0
-
-def skewness(data):
-    x = np.array(data)
-    m = np.mean(x)
-    s = np.std(x)
-
-    if s == 0:
-        return 0
-
-    return np.mean(((x - m) / s) ** 3)
-
-def kurtosis(data):
-    x = np.array(data)
-    m = np.mean(x)
-    s = np.std(x)
-
-    if s == 0:
-        return 0
-
-    return np.mean(((x - m) / s) ** 4) - 3
-
-def moving_average(data, n):
-    if n <= 0 or n > len(data):
-        return []
-
-    return [
-        sum(data[i:i+n]) / n
-        for i in range(len(data) - n + 1)
-    ]
-
-def harmonic_mean(data):
-    return statistics.harmonic_mean(data)
 
 def correlation_strength(r):
     r = abs(r)
@@ -38128,50 +36682,6 @@ def correlation_strength(r):
 
 # ---------------- PHYSICS ----------------
 
-def velocity(distance, time):
-    if time == 0:
-        return "Division by zero"
-    return distance / time
-
-
-
-def acceleration(v1, v2, time):
-    return (v2 - v1) / time
-
-def density(mass, volume):
-    if volume == 0:
-        return "Division by zero"
-    return mass / volume
-
-def pressure(force, area):
-    if area == 0:
-        return "Division by zero"
-    return force / area
-
-def work(force, distance):
-    return force * distance
-
-def power(work_done, time):
-    return work_done / time
-
-def frequency(period):
-    if period == 0:
-        return "Division by zero"
-    return 1 / period
-
-def period(freq):
-    if freq == 0:
-        return "Division by zero"
-    return 1 / freq
-
-def wavelength(speed, freq):
-    if freq == 0:
-        return "Division by zero"
-    return speed / freq
-
-def escape_velocity(M, R):
-    G = 6.67430e-11
-    return math.sqrt(2 * G * M / R)
 
 def era(earned_runs, innings_pitched):
     return earned_runs * 9 / innings_pitched
@@ -38229,17 +36739,6 @@ def hr_per_9(home_runs, innings):
 def fielding_percentage(putouts, assists, errors):
     return (putouts + assists) / (putouts + assists + errors)
 
-def relativistic_ke(m, v):
-    c = 299792458
-    gamma = 1 / math.sqrt(1 - (v/c)**2)
-    return (gamma - 1) * m * c**2
-
-def momentum_vector(mass, velocity_vector):
-    return [mass * v for v in velocity_vector]
-
-def projectile_range(v, theta_deg, g=9.80665):
-    theta = math.radians(theta_deg)
-    return (v**2 * math.sin(2*theta)) / g
 
 def stock_name(symbol):
     import yfinance as yf
@@ -38361,9 +36860,6 @@ def stock_metrics(ticker_symbol):
     except Exception as e:
         return f"Stock error: {e}"
 
-def gravity_force(m1, m2, r):
-    G = 6.67430e-11
-    return G * m1 * m2 / r**2
 
 def orbital_period(radius, central_mass):
     G = 6.67430e-11
@@ -38384,14 +36880,6 @@ def distance_modulus(apparent_mag, absolute_mag):
 
 def hill_sphere(a, m, M):
     return a * (m / (3 * M)) ** (1/3)
-
-def decay(N0, t, half_life):
-    return N0 * (0.5)**(t / half_life)
-
-def schwarzschild(mass):
-    G = 6.67430e-11
-    c = 299792458
-    return 2 * G * mass / c**2
 
 
 def stock(symbol):
@@ -38434,8 +36922,6 @@ def stock(symbol):
 
 # ---------------- CHEMISTRY ----------------
 
-def moles(mass, molar_mass):
-    return mass / molar_mass
 
 import random
 
@@ -38524,11 +37010,6 @@ def game_status():
 
     return f"Active game: guessing between 1 and {current_maximum}."
 
-def mass_from_moles(moles_value, molar_mass):
-    return moles_value * molar_mass
-
-def molecules(moles_value):
-    return moles_value * 6.02214076e23
 
 def matrix_transpose(A):
     return np.array(A).T
@@ -38559,22 +37040,6 @@ def pe_ratio(symbol):
     except Exception as e:
         return f"Error: {e}"
 
-def molarity(moles_value, liters):
-    return moles_value / liters
-    if denominator == 0:
-        return "Division by zero"
-
-def ideal_gas_volume(n, T, P):
-    R = 0.082057
-    return n * R * T / P
-
-def ideal_gas_temperature(P, V, n):
-    R = 0.082057
-    return P * V / (n * R)
-
-def ideal_gas_moles(P, V, T):
-    R = 0.082057
-    return P * V / (R * T)
 
 def quadratic(a,b,c):
     x = sp.Symbol('x')
@@ -38610,14 +37075,6 @@ def cubic(a,b,c,d):
     x = sp.Symbol('x')
     return sp.solve(a*x**3+b*x**2+c*x+d)
 
-def protons(Z):
-    return Z
-
-def density_material(name):
-    return materials[name.lower()]["density"]
-
-def youngs_modulus_material(name):
-    return materials[name.lower()]["youngs_modulus"]
 
 def electrons(element_symbol):
     if element_symbol not in periodic_table:
@@ -38625,12 +37082,6 @@ def electrons(element_symbol):
 
     return periodic_table[element_symbol]["number"]
 
-def ph(H):
-
-    if H <= 0:
-        return "Invalid concentration"
-
-    return -math.log10(H)
 
 # ---------------- CHEMISTRY CONSTANTS ----------------
 
@@ -38648,20 +37099,8 @@ def newton(expr, variable, guess):
     return sp.nsolve(expr, variable, guess)
 
 
-def series_expansion(expr, var, point=0, order=6):
-    return sp.series(expr, var, point, order)
-
 # ---------------- NUMBER THEORY ----------------
 
-def factor_list(n):
-    return [i for i in range(1, n+1) if n % i == 0]
-
-def largest_prime_factor(n):
-    factors = sp.factorint(n)
-    return max(factors.keys())
-
-def totient(n):
-    return sp.totient(n)
 
 def decimal_from_base(x):
     return float(x)
@@ -38760,14 +37199,10 @@ def cosh(x):
 def tanh(x):
     return float(math.tanh(x))
 
-def matrix_rank(A):
-    return sp.Matrix(A).rank()
 
 def integral(expr):
     return sp.integrate(sympy.sympify(expr), x)
 
-def definite_integral(expr, a, b):
-    return sp.integrate(sympy.sympify(expr), (x, a, b))
 
 def limit(expr, var_value):
     return sp.limit(sympy.sympify(expr), x, var_value)
@@ -38806,8 +37241,6 @@ def linear_regression(x_vals, y_vals):
 def poly_fit(x_vals, y_vals, degree):
     return np.polyfit(x_vals, y_vals, degree).tolist()
 
-def nsolve_equation(expr, guess):
-    return sp.nsolve(sympy.sympify(expr), x, guess)
 
 def partial_x(expr):
     return sp.diff(sympy.sympify(expr), x)
@@ -38815,8 +37248,6 @@ def partial_x(expr):
 def partial_y(expr):
     return sp.diff(sympy.sympify(expr), y)
 
-def jacobian(exprs, vars_):
-    return sp.Matrix(exprs).jacobian(vars_)
 
 def hessian(expr):
     return sp.hessian(sympy.sympify(expr), (x, y))
@@ -38867,11 +37298,6 @@ def ncr(n,r):
 def npr(n,r):
     return math.perm(n,r)
 
-def kinetic_energy(m,v):
-    return 0.5*m*v**2
-
-def force(m,a):
-    return m*a
 
 def voltage(i,r):
     return i*r
@@ -38879,8 +37305,6 @@ def voltage(i,r):
 def rank(m):
     return int(np.linalg.matrix_rank(np.array(m)))
 
-def transpose(m):
-    return np.array(m).T.tolist()
 
 def trace(m):
     return float(np.trace(np.array(m)))
@@ -38902,16 +37326,6 @@ def product(expr, start, end):
 
     return sp.product(sympy.sympify(expr), (x, start, end))
 
-def ideal_gas_temperature(P, V, n):
-    R = 8.314
-    return (P * V) / (n * R)
-
-def ideal_gas_volume(n, T, P):
-
-    if P == 0:
-        return "Division by zero"
-
-    return (n * R * T) / P
 
 def ideal_gas_temperature(P, V, n):
 
@@ -38920,12 +37334,6 @@ def ideal_gas_temperature(P, V, n):
 
     return (P * V) / (n * R)
 
-def ideal_gas_moles(P, V, T):
-
-    if T == 0:
-        return "Division by zero"
-
-    return (P * V) / (R * T)
 
 def ideal_gas_moles(P, V, T):
     R = 8.314
@@ -39049,8 +37457,6 @@ def rot13(text):
 
 import hashlib
 
-def sha256_hash(text):
-    return hashlib.sha256(text.encode()).hexdigest()
 
 import hashlib
 
@@ -39169,8 +37575,6 @@ def gravity_force(m1, m2, r):
 
     return G * m1 * m2 / r**2
 
-def decay(N0, half_life, t):
-    return N0 * (0.5)**(t/half_life)
 
 def ph(H):
     return -math.log10(H)
@@ -39596,7 +38000,6 @@ def polar_complex(
     )
 
 
-
 def is_prime(n):
 
     n = int(n)
@@ -39960,7 +38363,6 @@ def formulas_in(category):
     )
 
 
-
 def data_range(data):
     return max(data) - min(data)
 
@@ -39983,8 +38385,6 @@ def force(m, a):
 def ohms_voltage(i, r):
     return i * r
 
-def matrix(m):
-    return sp.Matrix(m)
 
 # =========================================================
 # BOOLEAN LOGIC
@@ -40015,12 +38415,6 @@ def mass_from_moles(moles_value, molar_mass_value):
 def molecules(moles_value):
     return moles_value * Na
 
-def molarity(moles_value, liters):
-
-    if liters == 0:
-        return "Division by zero"
-
-    return moles_value / liters
 
 def angle(a,b):
     return angle_between(a,b)
@@ -40028,18 +38422,6 @@ def angle(a,b):
 def integral_def(expr,a,b):
     return definite_integral(expr,a,b)
 
-def solve_linear_system(A,b):
-
-    try:
-
-        A = np.array(A,dtype=float)
-        b = np.array(b,dtype=float)
-
-        return np.linalg.solve(A,b).tolist()
-
-    except Exception as e:
-
-        return f"Error: {e}"
 
 def matrix(data):
     return sp.Matrix(data)
@@ -40650,18 +39032,10 @@ def jacobian(funcs, vars):
 def qr(m):
     return sp.Matrix(m).QRdecomposition()
 
-def half_life(decay_constant):
-    return math.log(2) / decay_constant
-
-def activity(n, decay_constant):
-    return n * decay_constant
 
 def mass_defect(mass_parts, mass_nucleus):
     return mass_parts - mass_nucleus
 
-def binding_energy(delta_m):
-    c = 299792458
-    return delta_m * c**2
 
 def q_value(m_before, m_after):
     c = 299792458
@@ -40689,34 +39063,6 @@ def skewness(data):
         ((arr-mean)/std)**3
     ) / n
 
-def empirical_formula(elements):
-    smallest = min(elements.values())
-    ratios = {k: round(v/smallest) for k,v in elements.items()}
-
-    result = ""
-    for el,count in ratios.items():
-        result += f"{el}{count if count>1 else ''}"
-
-    return result
-
-def weight_to_atomic(weight_percent, atomic_weights):
-    moles = {}
-
-    for e,w in weight_percent.items():
-        moles[e] = w / atomic_weights[e]
-
-    total = sum(moles.values())
-
-    return {
-        e:100*m/total
-        for e,m in moles.items()
-    }
-
-def rule_of_mixtures(values, fractions):
-    return sum(v*f for v,f in zip(values,fractions))
-
-def alloy_density(densities, fractions):
-    return 1 / sum(f/d for d,f in zip(densities,fractions))
 
 def stress(force, area):
     return force / area
@@ -40921,18 +39267,6 @@ def heat(
         * delta_T
     )
 
-def activity(
-    N,
-    decay_constant
-):
-    return N*decay_constant
-
-def half_life(
-    decay_constant
-):
-    return math.log(2)/decay_constant
-
-
 
 def geometric_mean(data):
     return statistics.geometric_mean(data)
@@ -40995,7 +39329,6 @@ def graph_many(*expressions):
     plt.grid(True)
 
     plt.show()
-
 
 
 def expand_full(expr):
@@ -42186,7 +40519,6 @@ def atomic_to_weight(atomic,masses):
     }
 
 
-
 def spanish():
     return set_language("es")
 
@@ -42362,15 +40694,12 @@ variables = {
 
     # ================= SYMBOLS =================
     "selftest": selftest,
-    "limiting_reactant": limiting_reactant,
     "element_count": element_count,
      "E": sympy.E,
     "percent_composition":
         percent_composition,
     "emc2": emc2,
     "mass_from_energy": mass_from_energy,
-    "empirical_formula":
-        empirical_formula,
     "dsolve": sp.dsolve,"sinh": lambda x: float(sp.sinh(x)),
     "cosh": lambda x: float(sp.cosh(x)),
     "tanh": lambda x: float(sp.tanh(x)),
@@ -42405,8 +40734,6 @@ variables = {
     # ================= TRIG =================
 
     "set_language": set_language,
-    "english": english, "spanish": spanish, "japanese": japanese,
-    "mandarin": mandarin, "french": french,
     "sin": sin_wrapper,
     "cos": cos_wrapper,
     "tan": tan_wrapper,
@@ -42414,9 +40741,6 @@ variables = {
     "asin": asin_wrapper,
     "acos": acos_wrapper,
     "atan": atan_wrapper,
-    "alloy_density": alloy_density,
-    "rule_of_mixtures": rule_of_mixtures,
-    "weight_to_atomic": weight_to_atomic,
     "atomic_to_weight": atomic_to_weight,
     "sec": sp.sec,
     "csc": sp.csc,
@@ -42441,9 +40765,6 @@ variables = {
 
     "factor": sp.factor,
     "collect": collect_terms,
-    "half_life": half_life,
-    "activity": activity,
-    "binding_energy": binding_energy,
     "solve": sp.solve,
     "solvefor": solvefor,
     "quick_sort": quick_sort,
@@ -42452,8 +40773,6 @@ variables = {
     "is_equivalent": is_equivalent,
 
     "material_info": material_info,
-    "density_material": density_material,
-    "youngs_modulus_material": youngs_modulus_material,
     "melting_material": melting_material,
     "thermal_conductivity_material": thermal_conductivity_material,
 
@@ -42504,7 +40823,6 @@ variables = {
     "npv": npv,
     "matrix": matrix,
     "matmul": matrix_mul,
-    "rank": matrix_rank,
     "density_material": density_material,
     "youngs_modulus_material": youngs_modulus_material,
 
@@ -42514,7 +40832,6 @@ variables = {
     "projection": projection,
     "det": matrix_det,
     "determinant": matrix_det,
-    "stock": stock_metrics,
     "stock_metrics": stock_metrics,
     "inv": matrix_inv,
     "inverse": matrix_inv,
@@ -42538,7 +40855,6 @@ variables = {
     "binding_energy": binding_energy,
     "q_value": q_value,
     "characteristic_polynomial": characteristic_polynomial,
-    "transpose": matrix_transpose,
     "matrix_transpose": matrix_transpose,
     "solve_linear_system": solve_linear_system,
     "is_square": is_square,
@@ -42552,9 +40868,6 @@ variables = {
 
     "element_info": element_info,
 
-    "atomic_mass": atomic_mass,
-    "atomic_number": atomic_number,
-    "element_name": element_name,
 
     "density_element": density_element,
     "melting_point": melting_point,
@@ -42582,7 +40895,6 @@ variables = {
     # ================= STATISTICS =================
 
     "mean": stats_mean,
-    "avg": stats_mean,
 
     "median": stats_median,
     "mode": stats_mode,
