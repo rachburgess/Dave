@@ -38654,12 +38654,12 @@ def ph(H):
 
 # ---------------- CHEMISTRY CONSTANTS ----------------
 
-electron_mass = 9.1093837015e-31
-proton_mass = 1.67262192369e-27
-neutron_mass = 1.67492749804e-27
+electron_mass = 9.1093837139e-31
+proton_mass = 1.67262192595e-27
+neutron_mass = 1.67492750056e-27
 
-R = 8.314462618
-F = 96485.33212
+R = 8.31446261815324
+F = 96485.33212331002
 
 # ---------------- CALCULUS ----------------
 import sympy as sp
@@ -39652,12 +39652,126 @@ k = 1.380649e-23
 Na = 6.02214076e23
 g = 9.80665
 golden_ratio = (1 + math.sqrt(5)) / 2
-electron_mass = 9.1093837015e-31
-proton_mass = 1.67262192369e-27
-neutron_mass = 1.67492749804e-27
+electron_mass = 9.1093837139e-31
+proton_mass = 1.67262192595e-27
+neutron_mass = 1.67492750056e-27
 
 R = 8.31446261815324
-F = 96485.33212
+F = 96485.33212331002
+
+# Additional SI, mathematical, chemical, and astronomical reference constants.
+hbar = h / (2 * math.pi)
+k_B = k
+N_A = Na
+G_newton = 6.67430e-11
+e_charge = 1.602176634e-19
+epsilon_0 = 8.8541878188e-12
+mu_0 = 1.25663706127e-6
+alpha_fs = 7.2973525643e-3
+sigma_sb = 5.670374419e-8
+b_wien = 2.897771955e-3
+atomic_mass_constant_kg = 1.66053906892e-27
+electronvolt_j = 1.602176634e-19
+bohr_radius_m = 5.29177210544e-11
+rydberg_constant_per_m = 10973731.568157
+euler_mascheroni = 0.5772156649015329
+catalan_constant = 0.915965594177219
+standard_gravity_m_s2 = 9.80665
+standard_atmosphere_pa = 101325.0
+standard_temperature_k = 273.15
+
+# Astronomical reference values; nominal or mean values are labeled as such below.
+AU_m = 149597870700.0
+julian_year_s = 31557600.0
+parsec_m = 3.0856775814913673e16
+light_year_m = 9460730472580800.0
+GM_earth_m3_s2 = 3.986004418e14
+M_earth_kg = 5.9722e24
+R_earth_m = 6371008.8
+GM_sun_m3_s2 = 1.3271244e20
+M_sun_kg = 1.98847e30
+R_sun_m = 6.957e8
+L_sun_W = 3.828e26
+M_moon_kg = 7.342e22
+R_moon_m = 1.7374e6
+
+SCIENTIFIC_CONSTANTS = {
+    "speed_of_light": {"symbol": "c", "value": c, "unit": "m/s", "category": "physics", "status": "exact SI value", "source": "NIST CODATA 2022"},
+    "planck_constant": {"symbol": "h", "value": h, "unit": "J s", "category": "physics", "status": "exact SI value", "source": "NIST CODATA 2022"},
+    "reduced_planck_constant": {"symbol": "hbar", "value": hbar, "unit": "J s", "category": "physics", "status": "derived from exact h", "source": "NIST CODATA 2022"},
+    "boltzmann_constant": {"symbol": "k_B", "value": k_B, "unit": "J/K", "category": "physics", "status": "exact SI value", "source": "NIST CODATA 2022"},
+    "avogadro_constant": {"symbol": "N_A", "value": N_A, "unit": "1/mol", "category": "chemistry", "status": "exact SI value", "source": "NIST CODATA 2022"},
+    "elementary_charge": {"symbol": "e", "value": e_charge, "unit": "C", "category": "physics", "status": "exact SI value", "source": "NIST CODATA 2022"},
+    "molar_gas_constant": {"symbol": "R", "value": R, "unit": "J/(mol K)", "category": "chemistry", "status": "exact SI value", "source": "NIST CODATA 2022"},
+    "faraday_constant": {"symbol": "F", "value": F, "unit": "C/mol", "category": "chemistry", "status": "derived from exact e and N_A", "source": "NIST CODATA 2022"},
+    "newtonian_gravitational_constant": {"symbol": "G", "value": G_newton, "unit": "m^3/(kg s^2)", "category": "physics", "status": "measured; CODATA recommended", "source": "NIST CODATA 2022"},
+    "vacuum_permittivity": {"symbol": "epsilon_0", "value": epsilon_0, "unit": "F/m", "category": "physics", "status": "CODATA recommended", "source": "NIST CODATA 2022"},
+    "vacuum_permeability": {"symbol": "mu_0", "value": mu_0, "unit": "N/A^2", "category": "physics", "status": "CODATA recommended", "source": "NIST CODATA 2022"},
+    "fine_structure_constant": {"symbol": "alpha", "value": alpha_fs, "unit": "dimensionless", "category": "physics", "status": "CODATA recommended", "source": "NIST CODATA 2022"},
+    "stefan_boltzmann_constant": {"symbol": "sigma", "value": sigma_sb, "unit": "W/(m^2 K^4)", "category": "physics", "status": "derived SI constant", "source": "NIST CODATA 2022"},
+    "wien_displacement_constant": {"symbol": "b", "value": b_wien, "unit": "m K", "category": "physics", "status": "CODATA recommended", "source": "NIST CODATA 2022"},
+    "electron_mass": {"symbol": "m_e", "value": electron_mass, "unit": "kg", "category": "physics", "status": "CODATA recommended", "source": "NIST CODATA 2022"},
+    "proton_mass": {"symbol": "m_p", "value": proton_mass, "unit": "kg", "category": "physics", "status": "CODATA recommended", "source": "NIST CODATA 2022"},
+    "neutron_mass": {"symbol": "m_n", "value": neutron_mass, "unit": "kg", "category": "physics", "status": "CODATA recommended", "source": "NIST CODATA 2022"},
+    "atomic_mass_constant": {"symbol": "m_u", "value": atomic_mass_constant_kg, "unit": "kg", "category": "chemistry", "status": "CODATA recommended", "source": "NIST CODATA 2022"},
+    "electronvolt": {"symbol": "eV", "value": electronvolt_j, "unit": "J", "category": "physics", "status": "exact SI value", "source": "NIST CODATA 2022"},
+    "bohr_radius": {"symbol": "a_0", "value": bohr_radius_m, "unit": "m", "category": "chemistry", "status": "CODATA recommended", "source": "NIST CODATA 2022"},
+    "rydberg_constant": {"symbol": "R_infinity", "value": rydberg_constant_per_m, "unit": "1/m", "category": "chemistry", "status": "CODATA recommended", "source": "NIST CODATA 2022"},
+    "standard_gravity": {"symbol": "g_n", "value": standard_gravity_m_s2, "unit": "m/s^2", "category": "reference", "status": "conventional standard", "source": "standard gravity convention"},
+    "standard_atmosphere": {"symbol": "atm", "value": standard_atmosphere_pa, "unit": "Pa", "category": "reference", "status": "exact conventional value", "source": "standard atmosphere definition"},
+    "standard_temperature": {"symbol": "T_0", "value": standard_temperature_k, "unit": "K", "category": "reference", "status": "exact Celsius offset", "source": "SI temperature scale"},
+    "astronomical_unit": {"symbol": "au", "value": AU_m, "unit": "m", "category": "astronomy", "status": "exact defined value", "source": "IAU 2012"},
+    "julian_year": {"symbol": "a_J", "value": julian_year_s, "unit": "s", "category": "astronomy", "status": "exact convention (365.25 days)", "source": "IAU convention"},
+    "parsec": {"symbol": "pc", "value": parsec_m, "unit": "m", "category": "astronomy", "status": "derived from au and arcsecond", "source": "IAU 2012"},
+    "light_year": {"symbol": "ly", "value": light_year_m, "unit": "m", "category": "astronomy", "status": "derived from c and Julian year", "source": "IAU convention"},
+    "earth_gravitational_parameter": {"symbol": "GM_earth", "value": GM_earth_m3_s2, "unit": "m^3/s^2", "category": "astronomy", "status": "reference value", "source": "IAU astronomical standards"},
+    "earth_mass_approx": {"symbol": "M_earth", "value": M_earth_kg, "unit": "kg", "category": "astronomy", "status": "approximate mean value", "source": "geophysical reference"},
+    "earth_mean_radius": {"symbol": "R_earth", "value": R_earth_m, "unit": "m", "category": "astronomy", "status": "mean reference radius", "source": "IUGG reference"},
+    "solar_gravitational_parameter": {"symbol": "GM_sun", "value": GM_sun_m3_s2, "unit": "m^3/s^2", "category": "astronomy", "status": "nominal IAU value", "source": "IAU 2015 Resolution B3"},
+    "solar_mass_approx": {"symbol": "M_sun", "value": M_sun_kg, "unit": "kg", "category": "astronomy", "status": "approximate nominal value", "source": "IAU astronomical constants"},
+    "solar_radius": {"symbol": "R_sun", "value": R_sun_m, "unit": "m", "category": "astronomy", "status": "nominal IAU value", "source": "IAU 2015 Resolution B3"},
+    "solar_luminosity": {"symbol": "L_sun", "value": L_sun_W, "unit": "W", "category": "astronomy", "status": "nominal IAU value", "source": "IAU 2015 Resolution B3"},
+    "moon_mass_approx": {"symbol": "M_moon", "value": M_moon_kg, "unit": "kg", "category": "astronomy", "status": "approximate mean value", "source": "geophysical reference"},
+    "moon_mean_radius": {"symbol": "R_moon", "value": R_moon_m, "unit": "m", "category": "astronomy", "status": "mean reference radius", "source": "IAU astronomical standards"},
+    "pi": {"symbol": "π", "value": math.pi, "unit": "dimensionless", "category": "mathematics", "status": "mathematical constant", "source": "definition"},
+    "euler_number": {"symbol": "e", "value": math.e, "unit": "dimensionless", "category": "mathematics", "status": "mathematical constant", "source": "definition"},
+    "tau": {"symbol": "τ", "value": math.tau, "unit": "dimensionless", "category": "mathematics", "status": "mathematical constant", "source": "definition"},
+    "golden_ratio": {"symbol": "φ", "value": golden_ratio, "unit": "dimensionless", "category": "mathematics", "status": "mathematical constant", "source": "definition"},
+    "euler_mascheroni_constant": {"symbol": "gamma", "value": euler_mascheroni, "unit": "dimensionless", "category": "mathematics", "status": "mathematical constant", "source": "definition"},
+    "catalan_constant": {"symbol": "G_Catalan", "value": catalan_constant, "unit": "dimensionless", "category": "mathematics", "status": "mathematical constant", "source": "definition"},
+}
+
+
+def scientific_constants(category=None):
+    """Return reference constants with symbol, value, SI unit, status, and source."""
+    records = [dict(name=name, **info) for name, info in SCIENTIFIC_CONSTANTS.items()]
+    if category is None:
+        return records
+    selected = str(category).strip().casefold()
+    return [record for record in records if record["category"].casefold() == selected]
+
+
+def scientific_constant(name):
+    """Look up a constant by its descriptive name or symbol; returns its metadata."""
+    query = str(name).strip().casefold().replace("-", "_").replace(" ", "_")
+    matches = []
+    for key, info in SCIENTIFIC_CONSTANTS.items():
+        candidates = {key.casefold(), info["symbol"].casefold(),
+                      info["symbol"].casefold().replace("_", ""),
+                      key.replace("_", " ").casefold()}
+        if query in candidates:
+            matches.append(dict(name=key, **info))
+    if len(matches) > 1:
+        raise ValueError(f"Constant symbol {name!r} is ambiguous; use a descriptive name.")
+    if not matches:
+        raise KeyError(f"Unknown constant {name!r}; use scientific_constants() to list constants.")
+    return matches[0]
+
+
+def scientific_constant_value(name):
+    """Return the numeric value of a named scientific constant."""
+    return scientific_constant(name)["value"]
+
 # =========================================================
 # FINANCIAL FUNCTIONS
 # =========================================================
@@ -44242,6 +44356,40 @@ variables = {
     "h": h,
     "k": k,
     "g": g,
+    "hbar": hbar,
+    "k_B": k_B,
+    "N_A": N_A,
+    "G_newton": G_newton,
+    "e_charge": e_charge,
+    "epsilon_0": epsilon_0,
+    "mu_0": mu_0,
+    "alpha_fs": alpha_fs,
+    "sigma_sb": sigma_sb,
+    "b_wien": b_wien,
+    "atomic_mass_constant_kg": atomic_mass_constant_kg,
+    "electronvolt_j": electronvolt_j,
+    "bohr_radius_m": bohr_radius_m,
+    "rydberg_constant_per_m": rydberg_constant_per_m,
+    "standard_gravity_m_s2": standard_gravity_m_s2,
+    "standard_atmosphere_pa": standard_atmosphere_pa,
+    "standard_temperature_k": standard_temperature_k,
+    "AU_m": AU_m,
+    "julian_year_s": julian_year_s,
+    "parsec_m": parsec_m,
+    "light_year_m": light_year_m,
+    "GM_earth_m3_s2": GM_earth_m3_s2,
+    "M_earth_kg": M_earth_kg,
+    "R_earth_m": R_earth_m,
+    "GM_sun_m3_s2": GM_sun_m3_s2,
+    "M_sun_kg": M_sun_kg,
+    "R_sun_m": R_sun_m,
+    "L_sun_W": L_sun_W,
+    "M_moon_kg": M_moon_kg,
+    "R_moon_m": R_moon_m,
+    "tau": 2 * sp.pi,
+    "scientific_constants": scientific_constants,
+    "scientific_constant": scientific_constant,
+    "scientific_constant_value": scientific_constant_value,
 
     "ke": kinetic_energy,
     "momentum": momentum,
