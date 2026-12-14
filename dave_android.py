@@ -41268,6 +41268,134 @@ def simplicial_homology(maximal_simplices):
             "betti_numbers_gf2": betti}
 
 
+# RECENT CORE SCIENTIFIC-PACKAGE FEATURES
+# =========================================================
+
+def scipy_whittaker_henderson(signal, lamb="reml", order=2, weights=None):
+    """Use SciPy's Whittaker-Henderson signal smoother (SciPy 1.18+)."""
+    try:
+        from scipy.signal import whittaker_henderson
+    except ImportError as exc:
+        raise ImportError(
+            "Whittaker-Henderson smoothing requires SciPy 1.18 or newer."
+        ) from exc
+    result = whittaker_henderson(signal, lamb=lamb, order=order, weights=weights)
+    return {"smoothed": np.asarray(result.x).tolist(), "lambda": float(result.lamb)}
+
+
+def numpy_sort(data, descending=False, axis=-1, stable=False):
+    """Sort using NumPy's 2.5 descending option, with an older-NumPy fallback."""
+    values = np.asarray(data)
+    try:
+        return np.sort(values, axis=axis, descending=bool(descending), stable=bool(stable))
+    except TypeError:
+        kind = "stable" if stable else "quicksort"
+        if not descending:
+            return np.sort(values, axis=axis, kind=kind)
+        if values.ndim == 0:
+            return values
+        moved = np.moveaxis(values, axis, -1)
+        result = np.empty_like(moved)
+        for index in np.ndindex(moved.shape[:-1]):
+            row = moved[index]
+            try:
+                nan_mask = np.isnan(row)
+            except TypeError:
+                nan_mask = np.zeros(row.shape, dtype=bool)
+            result[index] = np.concatenate((np.sort(row[~nan_mask], kind=kind)[::-1], row[nan_mask]))
+        return np.moveaxis(result, -1, axis)
+
+
+def numpy_polyval_nd(points, coefficients):
+    """Evaluate an N-D power-series polynomial using NumPy 2.5 or a fallback."""
+    polynomial = np.polynomial.polynomial
+    evaluator = getattr(polynomial, "polyvalnd", None)
+    coefficients = np.asarray(coefficients)
+    points = [np.asarray(point) for point in points]
+    if evaluator is not None:
+        return evaluator(points, coefficients)
+    if coefficients.ndim != len(points):
+        raise ValueError("The fallback evaluator requires one coefficient axis per point dimension.")
+    points = np.broadcast_arrays(*points)
+    result = np.zeros(points[0].shape, dtype=np.result_type(coefficients, *points, float))
+    for powers in np.ndindex(coefficients.shape):
+        term = coefficients[powers]
+        for point, power in zip(points, powers):
+            term = term * point**power
+        result = result + term
+    return result
+
+
+def pandas_select(data, columns, computed=None):
+    """Select existing and computed DataFrame columns, using pandas 3.1 when available."""
+    frame = data.copy() if isinstance(data, pd.DataFrame) else pd.DataFrame(data)
+    columns = [columns] if isinstance(columns, (str, bytes)) else list(columns)
+    computed = dict(computed or {})
+    selector = getattr(frame, "select", None)
+    if selector is not None:
+        return selector(columns, **computed)
+    for name, expression in computed.items():
+        frame[name] = expression(frame) if callable(expression) else expression
+    return frame.loc[:, columns + list(computed)]
+
+
+def pandas_filter_rows(data, condition, na=False):
+    """Filter DataFrame rows by a boolean mask, using pandas 3.1's filter(cond=...)."""
+    frame = data.copy() if isinstance(data, pd.DataFrame) else pd.DataFrame(data)
+    mask = condition(frame) if callable(condition) else condition
+    try:
+        return frame.filter(cond=mask, na=na)
+    except TypeError:
+        mask = pd.Series(mask, index=frame.index, dtype="boolean").fillna(bool(na))
+        return frame.loc[mask.astype(bool)]
+
+
+def matplotlib_grouped_bar(
+    data, tick_labels=None, labels=None, orientation="vertical",
+    group_spacing=1.5, bar_spacing=0, colors=None, show=False, **kwargs
+):
+    """Create grouped bars with Matplotlib 3.11's Axes.grouped_bar or a fallback."""
+    fig, ax = plt.subplots()
+    grouped_bar = getattr(ax, "grouped_bar", None)
+    if grouped_bar is not None:
+        grouped_bar(
+            data, tick_labels=tick_labels, labels=labels,
+            orientation=orientation, group_spacing=group_spacing,
+            bar_spacing=bar_spacing, colors=colors, **kwargs
+        )
+    else:
+        datasets = list(data.values()) if isinstance(data, dict) else list(data)
+        group_names = list(data.keys()) if isinstance(data, dict) and labels is None else labels
+        datasets = [np.asarray(values, dtype=float) for values in datasets]
+        if not datasets or any(values.ndim != 1 for values in datasets):
+            raise ValueError("Provide a nonempty collection of one-dimensional datasets.")
+        if len({len(values) for values in datasets}) != 1:
+            raise ValueError("All grouped-bar datasets must have the same length.")
+        category_count = len(datasets[0])
+        positions = np.arange(category_count) * float(group_spacing)
+        width = max(0.01, (1 - float(bar_spacing)) * 0.8 / len(datasets))
+        for index, values in enumerate(datasets):
+            offset = (index - (len(datasets) - 1) / 2) * width
+            label = group_names[index] if group_names is not None else None
+            color = colors[index] if colors is not None and not isinstance(colors, str) else colors
+            if orientation == "horizontal":
+                ax.barh(positions + offset, values, height=width, label=label, color=color, **kwargs)
+            elif orientation == "vertical":
+                ax.bar(positions + offset, values, width=width, label=label, color=color, **kwargs)
+            else:
+                raise ValueError("orientation must be 'vertical' or 'horizontal'.")
+        if tick_labels is not None:
+            if orientation == "horizontal":
+                ax.set_yticks(positions, tick_labels)
+            else:
+                ax.set_xticks(positions, tick_labels)
+        if group_names is not None:
+            ax.legend()
+    if show:
+        plt.show()
+    return fig, ax
+
+
 # ---------------- PHYSICS UPGRADES ----------------
 
 def energy_from_mass(m):
@@ -41751,6 +41879,12 @@ dimensional_check({"L": 1, "T": -1}, {"T": -1, "L": 1})
 polynomial_gcd("x**2-1", "x**2-2*x+1")
 permutation_cycles([1, 2, 0])
 simplicial_homology([[0, 1], [1, 2], [2, 0]])
+scipy_whittaker_henderson([1.0, 2.2, 2.0, 4.1, 4.0])
+numpy_sort([3, 1, 2], descending=True)
+numpy_polyval_nd([2, 3], [[1, 2], [3, 4]])
+pandas_select({"name": ["Ada", "Linus"], "age": [36, 55]}, ["name"])
+pandas_filter_rows({"age": [36, 55]}, [False, True])
+matplotlib_grouped_bar({"A": [2, 4], "B": [3, 5]}, tick_labels=["x", "y"])
 
 Roman Numerals:
 to_roman(2024)
@@ -44599,6 +44733,12 @@ variables = {
     "polynomial_gcd": polynomial_gcd,
     "permutation_cycles": permutation_cycles,
     "simplicial_homology": simplicial_homology,
+    "scipy_whittaker_henderson": scipy_whittaker_henderson,
+    "numpy_sort": numpy_sort,
+    "numpy_polyval_nd": numpy_polyval_nd,
+    "pandas_select": pandas_select,
+    "pandas_filter_rows": pandas_filter_rows,
+    "matplotlib_grouped_bar": matplotlib_grouped_bar,
 
     "prime": is_prime,
     "is_prime": is_prime,
