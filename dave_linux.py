@@ -38883,9 +38883,18 @@ def transpose(m):
 def trace(m):
     return float(np.trace(np.array(m)))
 
-def summation(expr, start, end):
-
-    return sp.summation(sp.sympify(expr), (x, start, end))
+def summation(expr, start, end, variable="x"):
+    """Evaluate a finite symbolic sum from start through end, inclusive."""
+    variable = str(variable).strip()
+    if not variable.isidentifier():
+        raise ValueError("variable must be a valid symbol name, such as 'x' or 'k'.")
+    lower = sp.sympify(start)
+    upper = sp.sympify(end)
+    if lower.is_Integer is not True or upper.is_Integer is not True:
+        raise ValueError("summation bounds must be integers.")
+    index = sp.Symbol(variable)
+    expression = sp.sympify(expr, locals={variable: index})
+    return sp.summation(expression, (index, lower, upper))
 
 def product(expr, start, end):
 
@@ -41841,7 +41850,7 @@ _HELP_TOPICS = [
     {"title": "Basic arithmetic", "keywords": "arithmetic addition add subtract subtraction multiply multiplication divide division exponent power modulo", "answer": "Enter arithmetic directly. Use parentheses to control order.", "examples": ["2 + 2", "(10 - 3) * 4", "2**10"]},
     {"title": "Trigonometry", "keywords": "trigonometry trig sine sin cosine cos tangent tan inverse arcsin angle degrees radians deg rad", "answer": "Use sin, cos, and tan. Enter deg or rad first to choose angle mode; inverse trig results follow that mode.", "examples": ["deg", "sin(30)", "asin(0.5)"]},
     {"title": "Geometry", "keywords": "geometry area circle circumference radius sphere volume triangle polygon perimeter distance cone cylinder", "answer": "Use the shape-specific function and pass its dimensions. Polygon vertices should be ordered (x, y) pairs.", "examples": ["circle_area(5)", "triangle_area(3, 4, 5)", "polygon_area([(0,0), (4,0), (4,3), (0,3)])"]},
-    {"title": "Calculus", "keywords": "calculus derivative differentiate differentiation integral integrate integration limit gradient hessian calculus ode", "answer": "Use symbolic expressions as quoted strings for the calculus helpers.", "examples": ["derivative(\"x**3\")", "definite_integral(\"x**2\", \"x\", 0, 3)", "limit(\"sin(x)/x\", \"x\", 0)"]},
+    {"title": "Calculus", "keywords": "calculus derivative differentiate differentiation integral integrate integration limit gradient hessian ode summation sigma finite sum series", "answer": "Use quoted symbolic expressions for calculus helpers. summation(expression, start, end, variable) evaluates sigma notation with inclusive integer bounds; variable defaults to x.", "examples": ["derivative(\"x**3\")", "definite_integral(\"x**2\", \"x\", 0, 3)", "summation(\"k**2\", 1, 5, \"k\")"]},
     {"title": "Statistics", "keywords": "statistics statistic mean average median mode variance standard deviation percentile confidence interval t test chi square correlation", "answer": "Pass your observations as a list. Inferential tools return the statistic and related probability or interval.", "examples": ["mean([2, 4, 6])", "mean_confidence_interval([4, 5, 6, 5, 7])", "one_sample_t_test([4, 5, 6, 5, 7], 5)"]},
     {"title": "Probability", "keywords": "probability chance odds binomial poisson normal distribution cdf ppf quantile", "answer": "Use a distribution-specific helper or the general distribution_probability command.", "examples": ["binomial_probability(10, 3, 0.5)", "poisson_probability(2, 3)", "distribution_probability(\"normal\", 1.96, 0, 1)"]},
     {"title": "Base conversion and arithmetic", "keywords": "base convert conversion binary octal decimal hexadecimal hex radix number base calculator", "answer": "Base conversion accepts bases 2 through 36. Fractional results are rounded to the requested number of digits.", "examples": ["base_convert_number(\"FF\", 16, 2)", "base_convert_number(\"0.2\", 3, 10, 2)", "base_calculate(\"FF\", \"+\", \"1\", 16)"]},
