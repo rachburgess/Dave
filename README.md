@@ -208,6 +208,10 @@ At the calculator prompt, examples include `base_convert_number("0.2", 3, 10, 2)
 `unit_convert(100, "cm", "m")`. Further examples appear in each platform file's
 built-in help.
 
+The calculator help is interactive: type `help` to ask questions repeatedly,
+then type `back` to return to the calculator. You can also ask one question
+directly, such as `help geometry` or `help convert hex to binary`.
+
 ### Comparing Data Fits
 
 Use `compare_fits` to fit common models to paired measurements and rank them by corrected Akaike information criterion (AICc). Lower AICc is preferred; the result also includes each model's equation, fitted parameters, RMSE, and R².
