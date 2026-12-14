@@ -234,6 +234,14 @@ decomposition. Unit conversion and dimension checks are also available.
 Finite symbolic summation is supported with inclusive integer bounds, for example
 `summation("k**2", 1, 5, "k")` returns 55.
 
+Dave also includes a constant catalog covering mathematical, physical,
+chemical, reference, and astronomical values. For example,
+`scientific_constant("boltzmann_constant")` returns the value, symbol, units,
+precision status, and source; `scientific_constants("astronomy")` lists the
+astronomical entries. Fundamental physical values follow NIST's
+[2022 CODATA recommendations](https://physics.nist.gov/cuu/pdf/JPCRD2022CODATA.pdf);
+nominal astronomical values identify their IAU source in the catalog.
+
 At the calculator prompt, examples include `base_convert_number("0.2", 3, 10, 2)`,
 `mean_confidence_interval([4, 5, 6, 5, 7])`,
 `graph_shortest_path({"A": {"B": 2}}, "A", "B")`,
