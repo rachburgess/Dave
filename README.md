@@ -66,6 +66,16 @@ These commands browse packages, inspect module APIs, call public functions, and
 read public values. A package must be installed and meet its own platform,
 Python-version, data, and hardware requirements.
 
+The built-in tools also provide more depth in atmospheric science and climate,
+ecology, and digital signal processing. Examples include vapor-pressure deficit,
+degree days, simplified CO₂ forcing, capture–recapture estimates, predator–prey
+simulation, autocorrelation, DFT, convolution, and FIR low-pass filtering. Heat
+index and wind chill are empirical weather estimates; CO₂ forcing is a
+simplified approximation. See the [National Weather Service heat-index
+equation](https://www.weather.gov/ctp/heat), [wind-chill
+formula](https://www.weather.gov/safety/cold-faqs), and [IPCC
+radiative-forcing formula](https://www.ipcc.ch/site/assets/uploads/2018/07/WGI_AR5.Chap_.8_SM.pdf).
+
 **Core Dependencies:**
 - `mendeleev`: Chemistry calculations (element data, molecular formulas, reactions)
 - `sympy`: Symbolic mathematics
