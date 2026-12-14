@@ -35243,6 +35243,288 @@ def population_exponential_projection(initial_population, growth_rate_per_time,
     return initial * math.exp(rate * elapsed)
 
 
+
+
+def saturation_vapor_pressure_kpa(temperature_c):
+    """Estimate saturation vapor pressure over liquid water with Magnus (kPa)."""
+    temperature, = _science_finite_values(temperature_c=temperature_c).values()
+    if not -45 <= temperature <= 60:
+        raise ValueError("Magnus liquid-water approximation is intended for -45 to 60 °C.")
+    return 0.61094 * math.exp(17.625 * temperature / (temperature + 243.04))
+
+
+def vapor_pressure_deficit_kpa(temperature_c, relative_humidity_percent):
+    """Estimate vapor-pressure deficit (kPa) from air temperature and relative humidity."""
+    temperature, rh = _science_finite_values(
+        temperature_c=temperature_c,
+        relative_humidity_percent=relative_humidity_percent).values()
+    if not -45 <= temperature <= 60 or not 0 <= rh <= 100:
+        raise ValueError("Require temperature -45 to 60 °C and relative humidity 0 to 100%.")
+    return saturation_vapor_pressure_kpa(temperature) * (1 - rh / 100)
+
+
+def heat_index_apparent_c(temperature_c, relative_humidity_percent):
+    """Estimate shaded heat-index apparent temperature in °C using the NWS equations."""
+    temperature, rh = _science_finite_values(
+        temperature_c=temperature_c,
+        relative_humidity_percent=relative_humidity_percent).values()
+    if not 0 <= rh <= 100:
+        raise ValueError("Relative humidity must be between 0 and 100 percent.")
+    temp_f = temperature * 9 / 5 + 32
+    if temp_f > 112:
+        raise ValueError("The Rothfusz heat-index approximation is not supported above 112 °F.")
+    simple = 0.5 * (temp_f + 61 + (temp_f - 68) * 1.2 + rh * 0.094)
+    simple = (simple + temp_f) / 2
+    if temp_f < 80 or simple < 80:
+        return (simple - 32) * 5 / 9
+    heat_f = (-42.379 + 2.04901523 * temp_f + 10.14333127 * rh
+              - 0.22475541 * temp_f * rh - 0.00683783 * temp_f**2
+              - 0.05481717 * rh**2 + 0.00122874 * temp_f**2 * rh
+              + 0.00085282 * temp_f * rh**2 - 0.00000199 * temp_f**2 * rh**2)
+    if rh < 13 and 80 <= temp_f <= 112:
+        heat_f -= ((13 - rh) / 4) * math.sqrt(max(0, (17 - abs(temp_f - 95)) / 17))
+    elif rh > 85 and 80 <= temp_f <= 87:
+        heat_f += ((rh - 85) / 10) * ((87 - temp_f) / 5)
+    return (heat_f - 32) * 5 / 9
+
+
+def wind_chill_apparent_c(temperature_c, wind_speed_kmh):
+    """Calculate NWS wind-chill index in °C (valid at <=10 °C and wind >4.8 km/h)."""
+    temperature, speed = _science_finite_values(
+        temperature_c=temperature_c, wind_speed_kmh=wind_speed_kmh).values()
+    if temperature > 10 or speed <= 4.8:
+        raise ValueError("NWS wind chill requires temperature <=10 °C and wind speed >4.8 km/h.")
+    return (13.12 + 0.6215 * temperature - 11.37 * speed**0.16
+            + 0.3965 * temperature * speed**0.16)
+
+
+def heating_degree_days_c(daily_mean_temperature_c, base_temperature_c=18.0):
+    """Calculate one day's heating degree days in °C-days from a mean temperature."""
+    mean, base = _science_finite_values(
+        daily_mean_temperature_c=daily_mean_temperature_c,
+        base_temperature_c=base_temperature_c).values()
+    return max(0.0, base - mean)
+
+
+def cooling_degree_days_c(daily_mean_temperature_c, base_temperature_c=18.0):
+    """Calculate one day's cooling degree days in °C-days from a mean temperature."""
+    mean, base = _science_finite_values(
+        daily_mean_temperature_c=daily_mean_temperature_c,
+        base_temperature_c=base_temperature_c).values()
+    return max(0.0, mean - base)
+
+
+def growing_degree_days_c(daily_max_c, daily_min_c, base_c=10.0, upper_c=30.0):
+    """Calculate a simple capped daily growing-degree-day estimate in °C-days."""
+    high, low, base, upper = _science_finite_values(
+        daily_max_c=daily_max_c, daily_min_c=daily_min_c,
+        base_c=base_c, upper_c=upper_c).values()
+    if high < low or upper <= base:
+        raise ValueError("Require daily maximum >= minimum and upper temperature > base.")
+    capped_high = min(high, upper)
+    capped_low = min(max(low, base), upper)
+    return max(0.0, (capped_high + capped_low) / 2 - base)
+
+
+def co2_radiative_forcing_w_m2(co2_ppm, reference_co2_ppm=278.0):
+    """Estimate CO₂ radiative forcing as 5.35 ln(C/C0), in W/m² (simplified)."""
+    concentration, reference = _science_finite_values(
+        co2_ppm=co2_ppm, reference_co2_ppm=reference_co2_ppm).values()
+    if concentration <= 0 or reference <= 0:
+        raise ValueError("CO₂ concentrations must be positive ppm values.")
+    return 5.35 * math.log(concentration / reference)
+
+
+def chapman_capture_recapture(marked_first_sample, captured_second_sample,
+                              recaptured_marked):
+    """Return Chapman population estimate and variance for two-sample capture/recapture."""
+    marked, captured, recaptured = _science_finite_values(
+        marked_first_sample=marked_first_sample,
+        captured_second_sample=captured_second_sample,
+        recaptured_marked=recaptured_marked).values()
+    if any(not value.is_integer() for value in (marked, captured, recaptured)):
+        raise ValueError("Capture/recapture counts must be integers.")
+    marked, captured, recaptured = int(marked), int(captured), int(recaptured)
+    if marked <= 0 or captured <= 0 or not 0 <= recaptured <= min(marked, captured):
+        raise ValueError("Samples must be positive and recaptures between zero and both sample sizes.")
+    estimate = ((marked + 1) * (captured + 1) / (recaptured + 1)) - 1
+    variance = ((marked + 1) * (captured + 1) * (marked - recaptured)
+                * (captured - recaptured) / ((recaptured + 1)**2 * (recaptured + 2)))
+    return {"population_estimate": estimate, "variance": variance,
+            "standard_error": math.sqrt(variance),
+            "assumption": "closed population, equal capture probability, and adequate mixing"}
+
+
+def lotka_volterra_rk4(prey_initial, predator_initial, prey_growth_rate,
+                       predation_rate, predator_growth_efficiency,
+                       predator_death_rate, time_step, steps):
+    """Simulate Lotka–Volterra prey/predator dynamics with fixed-step RK4."""
+    values = _science_finite_values(
+        prey_initial=prey_initial, predator_initial=predator_initial,
+        prey_growth_rate=prey_growth_rate, predation_rate=predation_rate,
+        predator_growth_efficiency=predator_growth_efficiency,
+        predator_death_rate=predator_death_rate, time_step=time_step)
+    prey, predator = values["prey_initial"], values["predator_initial"]
+    alpha, beta = values["prey_growth_rate"], values["predation_rate"]
+    delta, gamma = values["predator_growth_efficiency"], values["predator_death_rate"]
+    dt = values["time_step"]
+    if prey <= 0 or predator <= 0 or alpha < 0 or beta < 0 or delta < 0 or gamma < 0 or dt <= 0:
+        raise ValueError("Populations and step must be positive; model rates must be non-negative.")
+    if isinstance(steps, bool) or not isinstance(steps, int) or not 1 <= steps <= 50000:
+        raise ValueError("steps must be an integer from 1 to 50000.")
+
+    def derivative(state):
+        x, y = state
+        return alpha * x - beta * x * y, delta * x * y - gamma * y
+
+    result = [{"time": 0.0, "prey": prey, "predator": predator}]
+    for index in range(steps):
+        state = (prey, predator)
+        k1 = derivative(state)
+        k2 = derivative((prey + dt*k1[0]/2, predator + dt*k1[1]/2))
+        k3 = derivative((prey + dt*k2[0]/2, predator + dt*k2[1]/2))
+        k4 = derivative((prey + dt*k3[0], predator + dt*k3[1]))
+        prey += dt * (k1[0] + 2*k2[0] + 2*k3[0] + k4[0]) / 6
+        predator += dt * (k1[1] + 2*k2[1] + 2*k3[1] + k4[1]) / 6
+        if not math.isfinite(prey) or not math.isfinite(predator):
+            raise OverflowError("Simulation became non-finite; reduce the time step or number of steps.")
+        if prey <= 0 or predator <= 0:
+            raise ValueError("RK4 step left the positive-population range; reduce the time step.")
+        result.append({"time": (index + 1) * dt, "prey": prey, "predator": predator})
+    return result
+
+
+def signal_moving_average(samples, window):
+    """Return trailing simple moving averages for a finite sample sequence."""
+    values = [float(value) for value in samples]
+    if not values or any(not math.isfinite(value) for value in values):
+        raise ValueError("samples must be a non-empty sequence of finite values.")
+    if isinstance(window, bool) or not isinstance(window, int) or not 1 <= window <= len(values):
+        raise ValueError("window must be an integer from 1 to the sample count.")
+    running = sum(values[:window])
+    output = [running / window]
+    for index in range(window, len(values)):
+        running += values[index] - values[index - window]
+        output.append(running / window)
+    return output
+
+
+def signal_autocorrelation(samples, max_lag=None):
+    """Return mean-centered normalized autocorrelation for lags 0 through max_lag."""
+    values = [float(value) for value in samples]
+    if len(values) < 2 or any(not math.isfinite(value) for value in values):
+        raise ValueError("Provide at least two finite samples.")
+    if max_lag is None:
+        max_lag = len(values) - 1
+    if isinstance(max_lag, bool) or not isinstance(max_lag, int) or not 0 <= max_lag < len(values):
+        raise ValueError("max_lag must be an integer from 0 to sample count minus one.")
+    mean = sum(values) / len(values)
+    centered = [value - mean for value in values]
+    denominator = sum(value * value for value in centered)
+    if denominator == 0:
+        raise ValueError("Autocorrelation is undefined for a constant signal.")
+    return [sum(centered[i] * centered[i + lag]
+                for i in range(len(centered) - lag)) / denominator
+            for lag in range(max_lag + 1)]
+
+
+def signal_convolve(samples, kernel, mode="full"):
+    """Compute direct discrete convolution in full, same, or valid mode."""
+    values = [float(value) for value in samples]
+    taps = [float(value) for value in kernel]
+    if not values or not taps or any(not math.isfinite(value) for value in values + taps):
+        raise ValueError("samples and kernel must be non-empty finite sequences.")
+    mode = str(mode).lower()
+    if mode not in {"full", "same", "valid"}:
+        raise ValueError("mode must be 'full', 'same', or 'valid'.")
+    full = [0.0] * (len(values) + len(taps) - 1)
+    for i, value in enumerate(values):
+        for j, tap in enumerate(taps):
+            full[i + j] += value * tap
+    if mode == "full":
+        return full
+    if mode == "same":
+        start = (len(taps) - 1) // 2
+        return full[start:start + len(values)]
+    if len(values) < len(taps):
+        values, taps = taps, values
+        full = [0.0] * (len(values) + len(taps) - 1)
+        for i, value in enumerate(values):
+            for j, tap in enumerate(taps):
+                full[i + j] += value * tap
+    return full[len(taps) - 1:len(values)]
+
+
+def signal_dft(samples):
+    """Compute a direct O(N²) discrete Fourier transform for up to 2048 samples."""
+    values = [float(value) for value in samples]
+    count = len(values)
+    if not count or count > 2048 or any(not math.isfinite(value) for value in values):
+        raise ValueError("Provide 1 to 2048 finite real samples.")
+    return [sum(value * complex(math.cos(-2 * math.pi * k * n / count),
+                                math.sin(-2 * math.pi * k * n / count))
+                for n, value in enumerate(values)) for k in range(count)]
+
+
+def signal_idft(spectrum, real_output=True):
+    """Compute the inverse DFT; optionally require negligible imaginary residue."""
+    values = [complex(value) for value in spectrum]
+    count = len(values)
+    if not count or count > 2048 or any(not math.isfinite(z.real) or not math.isfinite(z.imag) for z in values):
+        raise ValueError("Provide 1 to 2048 finite complex frequency bins.")
+    result = [sum(value * complex(math.cos(2 * math.pi * k * n / count),
+                                  math.sin(2 * math.pi * k * n / count))
+                  for k, value in enumerate(values)) / count for n in range(count)]
+    if real_output:
+        if any(abs(value.imag) > 1e-9 * max(1.0, abs(value.real)) for value in result):
+            raise ValueError("Inverse DFT has significant imaginary values; use real_output=False.")
+        return [value.real for value in result]
+    return result
+
+
+def signal_one_sided_power_spectrum(samples, sample_rate_hz=1.0):
+    """Return one-sided squared-amplitude DFT bins with frequencies in Hz."""
+    rate, = _science_finite_values(sample_rate_hz=sample_rate_hz).values()
+    if rate <= 0:
+        raise ValueError("sample_rate_hz must be positive.")
+    spectrum = signal_dft(samples)
+    count = len(spectrum)
+    output = []
+    for k in range(count // 2 + 1):
+        power = abs(spectrum[k]) ** 2 / count**2
+        if k != 0 and not (count % 2 == 0 and k == count // 2):
+            power *= 2
+        output.append({"frequency_hz": k * rate / count, "power": power})
+    return output
+
+
+def signal_fir_lowpass(samples, sample_rate_hz, cutoff_hz, taps=9):
+    """Apply a Hann-windowed sinc low-pass FIR; return coefficients and filtered data."""
+    values = [float(value) for value in samples]
+    rate, cutoff = _science_finite_values(
+        sample_rate_hz=sample_rate_hz, cutoff_hz=cutoff_hz).values()
+    if not values or any(not math.isfinite(value) for value in values):
+        raise ValueError("samples must be a non-empty finite sequence.")
+    if rate <= 0 or not 0 < cutoff < rate / 2:
+        raise ValueError("Require sample rate > 0 and cutoff between 0 and Nyquist.")
+    if isinstance(taps, bool) or not isinstance(taps, int) or not 3 <= taps <= 1001 or taps % 2 == 0:
+        raise ValueError("taps must be an odd integer from 3 to 1001.")
+    midpoint = (taps - 1) / 2
+    coefficients = []
+    for index in range(taps):
+        offset = index - midpoint
+        ideal = 2 * cutoff / rate if offset == 0 else math.sin(2 * math.pi * cutoff * offset / rate) / (math.pi * offset)
+        window = 0.5 - 0.5 * math.cos(2 * math.pi * index / (taps - 1))
+        coefficients.append(ideal * window)
+    total = sum(coefficients)
+    if total == 0:
+        raise ValueError("Could not normalize filter coefficients.")
+    coefficients = [value / total for value in coefficients]
+    return {"coefficients": coefficients,
+            "filtered": signal_convolve(values, coefficients, mode="same"),
+            "group_delay_s": midpoint / rate}
+
+
 def wikipedia_status():
     """Report whether the requests-backed MediaWiki API client is available."""
     try:
@@ -41569,6 +41851,9 @@ _HELP_TOPICS = [
     {"title": "Graphing", "keywords": "graph plot graphing plotting function curve chart grouped bar histogram", "answer": "Use graph for a single expression, or a chart helper for data. Graph expressions use x as the independent variable.", "examples": ["graph(x**2)", "histogram([1, 2, 2, 3])", "matplotlib_grouped_bar({\"A\": [2, 4], \"B\": [3, 5]}, tick_labels=[\"x\", \"y\"]) "]},
     {"title": "Matrices and linear algebra", "keywords": "matrix matrices determinant inverse eigen eigenvalue eigenvector svd singular value least squares linear algebra", "answer": "Pass matrices as nested lists. The decomposition helpers return named result fields.", "examples": ["det([[1, 2], [3, 4]])", "eigen_decomposition([[2, 0], [0, 3]])", "singular_value_decomposition([[1, 2], [3, 4]])"]},
     {"title": "Logic and discrete math", "keywords": "logic boolean truth table discrete combinatorics combinations set power set permutation", "answer": "Use truth_table for Boolean expressions and the set/combinatorics helpers for finite collections.", "examples": ["truth_table(\"A and not B\", [\"A\", \"B\"])", "combinations(10, 3)", "set_power_set([1, 2, 3])"]},
+    {"title": "Meteorology and climate", "keywords": "meteorology weather heat index heat humidity dew point vapor pressure deficit wind chill climate degree days evapotranspiration co2 radiative forcing", "answer": "Use the weather-index functions with Celsius and km/h as named. Heat index and wind chill are empirical apparent-temperature estimates; CO2 forcing is a simplified logarithmic approximation.", "examples": ["heat_index_apparent_c(32, 70)", "wind_chill_apparent_c(0, 20)", "vapor_pressure_deficit_kpa(25, 50)", "co2_radiative_forcing_w_m2(420)"]},
+    {"title": "Ecology and population sampling", "keywords": "ecology biodiversity species population prey predator capture recapture richness diversity ecosystem", "answer": "Use diversity indices for abundance counts, Chapman capture/recapture for a two-sample estimate, and Lotka–Volterra RK4 for a simple predator–prey model.", "examples": ["chapman_capture_recapture(100, 80, 20)", "lotka_volterra_rk4(40, 9, 1.1, 0.04, 0.02, 0.4, 0.01, 20)", "pielou_evenness([10, 8, 4])"]},
+    {"title": "Digital signal processing", "keywords": "signal processing audio digital filter frequency fourier transform dft idft convolution autocorrelation moving average spectrum lowpass", "answer": "Signal helpers work on finite sample lists. The direct DFT is intended for short sequences; use a low-pass FIR for simple offline smoothing.", "examples": ["signal_dft([1, 0, -1, 0])", "signal_autocorrelation([1, 2, 3, 2, 1], 3)", "signal_fir_lowpass([1, 0, 1, 0, 1], 10, 2, taps=5)"]},
     {"title": "Packages and scientific tools", "keywords": "package packages install available status astronomy chemistry science scientific library module", "answer": "Inspect package APIs, call public functions by dotted path, and read public constants. Only installed packages work; API-specific data, hardware, and system dependencies still apply.", "examples": ["scientific_package_api(\"numpy\", query=\"mean\")", "scientific_package_call(\"numpy\", \"mean\", [1, 2, 3])", "scientific_package_value(\"numpy\", \"pi\")"]},
     {"title": "Help, history, and language", "keywords": "help history previous answer language translate quit exit", "answer": "Ask another question here, use history to review calculations, or change the interface language with lang followed by a language code.", "examples": ["history", "lang es", "back"]},
 ]
@@ -42355,6 +42640,14 @@ variables = {
 
     "metpy_relative_humidity": metpy_relative_humidity,
     "metpy_wind_chill": metpy_wind_chill,
+    "saturation_vapor_pressure_kpa": saturation_vapor_pressure_kpa,
+    "vapor_pressure_deficit_kpa": vapor_pressure_deficit_kpa,
+    "heat_index_apparent_c": heat_index_apparent_c,
+    "wind_chill_apparent_c": wind_chill_apparent_c,
+    "heating_degree_days_c": heating_degree_days_c,
+    "cooling_degree_days_c": cooling_degree_days_c,
+    "growing_degree_days_c": growing_degree_days_c,
+    "co2_radiative_forcing_w_m2": co2_radiative_forcing_w_m2,
 
     # ================= PHYSIOLOGY =================
 
@@ -42369,6 +42662,8 @@ variables = {
     "shannon_diversity": shannon_diversity,
     "simpson_diversity": simpson_diversity,
     "pielou_evenness": pielou_evenness,
+    "chapman_capture_recapture": chapman_capture_recapture,
+    "lotka_volterra_rk4": lotka_volterra_rk4,
     "logistic_population": logistic_population,
     "reynolds_number": reynolds_number,
     "control_natural_frequency": control_natural_frequency,
@@ -42426,6 +42721,13 @@ variables = {
     "hydrostatic_pressure_kpa": hydrostatic_pressure_kpa,
     "geothermal_temperature_c": geothermal_temperature_c,
     "signal_rms": signal_rms,
+    "signal_moving_average": signal_moving_average,
+    "signal_autocorrelation": signal_autocorrelation,
+    "signal_convolve": signal_convolve,
+    "signal_dft": signal_dft,
+    "signal_idft": signal_idft,
+    "signal_one_sided_power_spectrum": signal_one_sided_power_spectrum,
+    "signal_fir_lowpass": signal_fir_lowpass,
     "signal_peak_to_peak": signal_peak_to_peak,
     "signal_snr_db": signal_snr_db,
     "zero_crossing_rate": zero_crossing_rate,
