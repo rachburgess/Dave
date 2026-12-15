@@ -36537,7 +36537,12 @@ from rich import print
 from deep_translator import GoogleTranslator
 import statistics
 import random
-import readline
+try:
+    import readline
+except ImportError:
+    # Windows does not include the GNU readline module. The calculator
+    # remains usable; command history is simply unavailable there.
+    readline = None
 import pickle
 import os
 import atexit
@@ -36557,6 +36562,7 @@ console = Console()
 # =========================================================
 
 language = "en"
+angle_mode = "rad"
 
 # =========================================================
 # HISTORY FILE
@@ -36564,12 +36570,13 @@ language = "en"
 
 HISTORY_FILE = "readline_history.txt"
 
-try:
-    readline.read_history_file(HISTORY_FILE)
-except FileNotFoundError:
-    pass
+if readline is not None:
+    try:
+        readline.read_history_file(HISTORY_FILE)
+    except FileNotFoundError:
+        pass
 
-atexit.register(readline.write_history_file, HISTORY_FILE)
+    atexit.register(readline.write_history_file, HISTORY_FILE)
 
 # =========================================================
 # EXTRA FEATURES
@@ -39696,7 +39703,7 @@ def _format_base_fraction(value, base, precision=12):
         integer = "".join(reversed(out))
     fraction = []
     for _ in range(precision):
-        fractional_units, digit = divmod(fractional_units, base ** (precision - len(fraction) - 1))
+        digit, fractional_units = divmod(fractional_units, base ** (precision - len(fraction) - 1))
         fraction.append(digits[digit])
     fractional_text = "".join(fraction).rstrip("0")
     return sign + integer + ("." + fractional_text if fractional_text else "")

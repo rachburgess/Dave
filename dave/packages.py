@@ -10,9 +10,10 @@ python_builtins = {
     'base64', 'statistics', 'fractions', 'platform', '__future__'
 }
 
-print("Scanning imports in Dave directory...")
+package_dir = os.path.dirname(os.path.abspath(__file__))
+print(f"Scanning imports in {package_dir}...")
 
-for root, dirs, files in os.walk('Dave'):
+for root, dirs, files in os.walk(package_dir):
     for file in files:
         if file.endswith('.py'):
             filepath = os.path.join(root, file)
@@ -32,7 +33,7 @@ for root, dirs, files in os.walk('Dave'):
 
 # Print what we're finding
 all_imports = []
-for root, dirs, files in os.walk('Dave'):
+for root, dirs, files in os.walk(package_dir):
     for file in files:
         if file.endswith('.py'):
             filepath = os.path.join(root, file)

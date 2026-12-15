@@ -1,5 +1,6 @@
-include Dave/*.py
-include *.md
-include *.txt
-include *.toml
-include *.cfg
+include README.md
+include requirements.txt
+include pyproject.toml
+include setup.cfg
+include setup.py
+recursive-include dave *.py *.md
