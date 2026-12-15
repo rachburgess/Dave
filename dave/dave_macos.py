@@ -17,21 +17,25 @@ _CORE_RUNTIME_PACKAGES = {
     "yfinance": "yfinance",
     "deep-translator": "deep_translator",
 }
-_missing_core_packages = [
-    distribution
-    for distribution, import_name in _CORE_RUNTIME_PACKAGES.items()
-    if _import_util.find_spec(import_name) is None
-]
-if _missing_core_packages:
-    print("Installing Dave's core packages: " + ", ".join(_missing_core_packages), flush=True)
-    subprocess.check_call([
-        sys.executable, "-m", "pip", "install", *_missing_core_packages
-    ])
+if __name__ == "__main__":
+    _missing_core_packages = [
+        distribution
+        for distribution, import_name in _CORE_RUNTIME_PACKAGES.items()
+        if _import_util.find_spec(import_name) is None
+    ]
+    if _missing_core_packages:
+        print("Installing Dave's core packages: " + ", ".join(_missing_core_packages), flush=True)
+        subprocess.check_call([
+            sys.executable, "-m", "pip", "install", *_missing_core_packages
+        ])
 
 
 import subprocess
 import sys
 import os
+
+if hasattr(sys, "set_int_max_str_digits"):
+    sys.set_int_max_str_digits(0)
 
 SAVE_FILE = "variables.pkl"
 history = []
@@ -48,7 +52,7 @@ def element(*arguments, **keywords):
     except ImportError as error:
         message = (
             "Mendeleev-backed element details require the optional chemistry "
-            "extra. Install it with `python -m pip install 'dave[chemistry]'`."
+            "extra. Install it with `python -m pip install 'dave-calculator[chemistry]'`."
         )
         raise ImportError(message) from error
     return mendeleev_element(*arguments, **keywords)
@@ -36531,7 +36535,12 @@ from rich import print
 from deep_translator import GoogleTranslator
 import statistics
 import random
-import readline
+try:
+    import readline
+except ImportError:
+    # Windows does not include the GNU readline module. The calculator
+    # remains usable; command history is simply unavailable there.
+    readline = None
 import pickle
 import os
 import atexit
@@ -36551,6 +36560,7 @@ console = Console()
 # =========================================================
 
 language = "en"
+angle_mode = "rad"
 
 # =========================================================
 # HISTORY FILE
@@ -37661,6 +37671,18 @@ def sin_wrapper(v): return sp.sin(_to_rad(v))
 def cos_wrapper(v): return sp.cos(_to_rad(v))
 def tan_wrapper(v): return sp.tan(_to_rad(v))
 
+def asin_wrapper(v):
+    result = sp.asin(v)
+    return result * 180 / sp.pi if angle_mode == "deg" else result
+
+def acos_wrapper(v):
+    result = sp.acos(v)
+    return result * 180 / sp.pi if angle_mode == "deg" else result
+
+def atan_wrapper(v):
+    result = sp.atan(v)
+    return result * 180 / sp.pi if angle_mode == "deg" else result
+
 # =========================================================
 # CHEMISTRY + TABLE
 # =========================================================
@@ -37845,21 +37867,8 @@ def laplacian(expr):
 # =========================================================
 
 def base_convert(number, from_base, to_base):
-
-    decimal_value = int(str(number), from_base)
-
-    digits = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-
-    if decimal_value == 0:
-        return "0"
-
-    result = ""
-
-    while decimal_value > 0:
-        result = digits[decimal_value % to_base] + result
-        decimal_value //= to_base
-
-    return result
+    """Convert signed integers or fractions between bases 2 through 36."""
+    return base_convert_number(number, from_base, to_base)
 
 # =========================================================
 # CHEMISTRY FUNCTIONS
@@ -39611,6 +39620,881 @@ def factorint_safe(n):
         return sp.factorint(int(n))
     except:
         return "Invalid input"
+
+
+# =========================================================
+# CORE MATHEMATICS EXPANSION
+# =========================================================
+
+def _check_base(base):
+    base = int(base)
+    if not 2 <= base <= 36:
+        raise ValueError("Bases must be between 2 and 36.")
+    return base
+
+
+def _base_fraction(text, base):
+    """Parse a signed base-2..36 integer or fractional numeral exactly."""
+    from fractions import Fraction as _Fraction
+    base = _check_base(base)
+    digits = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    text = str(text).strip().upper()
+    sign = -1 if text.startswith("-") else 1
+    if text[:1] in "+-":
+        text = text[1:]
+    if not text or text.count(".") > 1:
+        raise ValueError("Enter a valid numeral for the selected base.")
+    whole, dot, fractional = text.partition(".")
+    whole = whole or "0"
+    value = _Fraction(0)
+    for digit in whole:
+        n = digits.find(digit)
+        if n < 0 or n >= base:
+            raise ValueError(f"Digit {digit!r} is invalid in base {base}.")
+        value = value * base + n
+    place = _Fraction(1, base)
+    for digit in fractional if dot else "":
+        n = digits.find(digit)
+        if n < 0 or n >= base:
+            raise ValueError(f"Digit {digit!r} is invalid in base {base}.")
+        value += n * place
+        place /= base
+    return sign * value
+
+
+def _format_base_fraction(value, base, precision=12):
+    from fractions import Fraction as _Fraction
+    base = _check_base(base)
+    digits = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    precision = int(precision)
+    if precision < 0 or precision > 1000:
+        raise ValueError("Precision must be between 0 and 1000 digits.")
+    value = _Fraction(value)
+    sign = "-" if value < 0 else ""
+    value = abs(value)
+    scale = base ** precision
+    rounded_units, remainder = divmod(value.numerator * scale, value.denominator)
+    if 2 * remainder >= value.denominator:
+        rounded_units += 1
+    whole, fractional_units = divmod(rounded_units, scale)
+    if whole == 0:
+        integer = "0"
+    else:
+        out = []
+        while whole:
+            whole, digit = divmod(whole, base)
+            out.append(digits[digit])
+        integer = "".join(reversed(out))
+    fraction = []
+    for _ in range(precision):
+        digit, fractional_units = divmod(fractional_units, base ** (precision - len(fraction) - 1))
+        fraction.append(digits[digit])
+    fractional_text = "".join(fraction).rstrip("0")
+    return sign + integer + ("." + fractional_text if fractional_text else "")
+
+
+def base_convert_number(number, from_base, to_base, precision=12):
+    """Convert signed integers or fractions between bases 2 through 36."""
+    return _format_base_fraction(
+        _base_fraction(number, from_base), to_base, precision=precision
+    )
+
+
+def base_calculate(left, operator, right, base=10, precision=12):
+    """Perform exact +, -, *, or / on numerals in one base."""
+    from fractions import Fraction as _Fraction
+    a, b = _base_fraction(left, base), _base_fraction(right, base)
+    if operator == "+":
+        result = a + b
+    elif operator == "-":
+        result = a - b
+    elif operator in ("*", "x", "×"):
+        result = a * b
+    elif operator in ("/", "÷"):
+        if b == 0:
+            raise ZeroDivisionError("Division by zero.")
+        result = a / b
+    else:
+        raise ValueError("Operator must be +, -, *, or /.")
+    return _format_base_fraction(_Fraction(result), base, precision)
+
+
+def polygon_area(vertices):
+    """Area of a planar polygon given its ordered (x, y) vertices."""
+    points = [(float(p[0]), float(p[1])) for p in vertices]
+    if len(points) < 3:
+        raise ValueError("A polygon needs at least three vertices.")
+    return abs(sum(points[i][0] * points[(i + 1) % len(points)][1]
+                   - points[(i + 1) % len(points)][0] * points[i][1]
+                   for i in range(len(points)))) / 2
+
+
+def polygon_perimeter(vertices):
+    points = [(float(p[0]), float(p[1])) for p in vertices]
+    if len(points) < 3:
+        raise ValueError("A polygon needs at least three vertices.")
+    return sum(math.dist(points[i], points[(i + 1) % len(points)])
+               for i in range(len(points)))
+
+
+def distance_2d(point_a, point_b):
+    return math.dist(tuple(point_a), tuple(point_b))
+
+
+def distance_3d(point_a, point_b):
+    if len(point_a) != 3 or len(point_b) != 3:
+        raise ValueError("Both points must have three coordinates.")
+    return math.dist(tuple(point_a), tuple(point_b))
+
+
+def cylinder_volume(radius, height):
+    if radius < 0:
+        raise ValueError("Radius cannot be negative.")
+    return math.pi * radius**2 * height
+
+
+def cone_volume(radius, height):
+    if radius < 0:
+        raise ValueError("Radius cannot be negative.")
+    return math.pi * radius**2 * height / 3
+
+
+def law_of_cosines_side(a, b, angle, degrees=True):
+    theta = math.radians(angle) if degrees else angle
+    return math.sqrt(a*a + b*b - 2*a*b*math.cos(theta))
+
+
+def law_of_cosines_angle(a, b, opposite_side, degrees=True):
+    if a <= 0 or b <= 0:
+        raise ValueError("Side lengths must be positive.")
+    cosine = (a*a + b*b - opposite_side*opposite_side) / (2*a*b)
+    if not -1 <= cosine <= 1:
+        raise ValueError("These side lengths do not form a triangle.")
+    angle = math.acos(cosine)
+    return math.degrees(angle) if degrees else angle
+
+
+def derivative_at(expression, variable, point):
+    symbol = sp.Symbol(str(variable))
+    return sp.diff(sp.sympify(expression), symbol).subs(symbol, point)
+
+
+def definite_integral(expression, variable, lower, upper):
+    symbol = sp.Symbol(str(variable))
+    return sp.integrate(sp.sympify(expression), (symbol, lower, upper))
+
+
+def normal_pdf(x_value, mean=0, standard_deviation=1):
+    if standard_deviation <= 0:
+        raise ValueError("Standard deviation must be positive.")
+    z = (x_value - mean) / standard_deviation
+    return math.exp(-z*z/2) / (standard_deviation * math.sqrt(2*math.pi))
+
+
+def normal_cdf(x_value, mean=0, standard_deviation=1):
+    if standard_deviation <= 0:
+        raise ValueError("Standard deviation must be positive.")
+    z = (x_value - mean) / (standard_deviation * math.sqrt(2))
+    return (1 + math.erf(z)) / 2
+
+
+def poisson_probability(events, rate):
+    if int(events) != events or events < 0 or rate < 0:
+        raise ValueError("Events must be a nonnegative integer and rate nonnegative.")
+    return math.exp(-rate) * rate**int(events) / math.factorial(int(events))
+
+
+def combinations_with_repetition(n, r):
+    if n < 0 or r < 0:
+        raise ValueError("n and r must be nonnegative.")
+    return math.comb(n + r - 1, r) if n else int(r == 0)
+
+
+def truth_table(expression, variables):
+    """Evaluate a Boolean expression over all assignments; operators: and/or/not/xor."""
+    import ast
+    import itertools
+    names = [str(name) for name in variables]
+    if len(set(names)) != len(names):
+        raise ValueError("Variable names must be unique.")
+
+    def evaluate(node, assignment):
+        if isinstance(node, ast.Expression):
+            return evaluate(node.body, assignment)
+        if isinstance(node, ast.Name) and node.id in assignment:
+            return assignment[node.id]
+        if isinstance(node, ast.Constant) and isinstance(node.value, bool):
+            return node.value
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
+            return not evaluate(node.operand, assignment)
+        if isinstance(node, ast.BoolOp) and isinstance(node.op, (ast.And, ast.Or)):
+            values = [evaluate(value, assignment) for value in node.values]
+            return all(values) if isinstance(node.op, ast.And) else any(values)
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitXor):
+            return bool(evaluate(node.left, assignment)) ^ bool(evaluate(node.right, assignment))
+        raise ValueError("Use only variable names, True/False, and/or/not, and ^ for XOR.")
+
+    tree = ast.parse(str(expression), mode="eval")
+    rows = []
+    for values in itertools.product((False, True), repeat=len(names)):
+        env = dict(zip(names, values))
+        rows.append({**env, "result": bool(evaluate(tree, env))})
+    return rows
+
+
+def modular_units(modulus):
+    """Elements of the multiplicative group of units modulo modulus."""
+    modulus = int(modulus)
+    if modulus < 2:
+        raise ValueError("Modulus must be at least 2.")
+    return [value for value in range(1, modulus) if math.gcd(value, modulus) == 1]
+
+
+def modular_group_table(modulus):
+    """Multiplication table for the unit group modulo modulus."""
+    units = modular_units(modulus)
+    return {"elements": units,
+            "table": [[(a*b) % modulus for b in units] for a in units]}
+
+
+def cyclic_subgroup_mod(element, modulus):
+    """List the cyclic subgroup generated by a unit modulo modulus."""
+    element, modulus = int(element) % int(modulus), int(modulus)
+    if modulus < 2 or math.gcd(element, modulus) != 1:
+        raise ValueError("Element must be a unit modulo an integer >= 2.")
+    values, current = [], 1
+    while current not in values:
+        values.append(current)
+        current = current * element % modulus
+    return values
+
+
+def set_power_set(values):
+    """Return the power set as a list of frozensets."""
+    import itertools
+    values = list(dict.fromkeys(values))
+    return [frozenset(group) for size in range(len(values) + 1)
+            for group in itertools.combinations(values, size)]
+
+
+def set_cartesian_product(left, right):
+    return [(a, b) for a in left for b in right]
+
+
+def geometric_probability(successes, probability_value):
+    """Probability the first success occurs on trial successes (1-indexed)."""
+    if int(successes) != successes or successes < 1 or not 0 <= probability_value <= 1:
+        raise ValueError("Trial must be a positive integer and probability in [0, 1].")
+    return (1-probability_value)**(int(successes)-1) * probability_value
+
+
+def binomial_cdf(n, k, probability_value):
+    """P(X <= k) for X ~ Binomial(n, p)."""
+    if int(n) != n or int(k) != k or n < 0 or not 0 <= probability_value <= 1:
+        raise ValueError("n must be nonnegative integer, k integer, and p in [0, 1].")
+    return sum(math.comb(int(n), j) * probability_value**j
+               * (1-probability_value)**(int(n)-j)
+               for j in range(max(0, int(k)+1)))
+
+
+def modular_power(base, exponent, modulus):
+    if modulus <= 0:
+        raise ValueError("Modulus must be positive.")
+    return pow(int(base), int(exponent), int(modulus))
+
+
+def chinese_remainder(remainders, moduli):
+    """Solve simultaneous congruences, including non-coprime moduli."""
+    if len(remainders) != len(moduli) or not moduli:
+        raise ValueError("Provide equally sized, nonempty remainder and modulus lists.")
+    x_value, modulus_product = int(remainders[0]), int(moduli[0])
+    if modulus_product <= 0:
+        raise ValueError("Moduli must be positive.")
+    x_value %= modulus_product
+    for remainder, modulus in zip(remainders[1:], moduli[1:]):
+        modulus = int(modulus)
+        remainder = int(remainder)
+        if modulus <= 0:
+            raise ValueError("Moduli must be positive.")
+        common = math.gcd(modulus_product, modulus)
+        difference = remainder - x_value
+        if difference % common:
+            raise ValueError("The congruences are inconsistent.")
+        reduced = modulus // common
+        step = (difference // common * pow(modulus_product // common, -1, reduced)) % reduced if reduced > 1 else 0
+        x_value += modulus_product * step
+        modulus_product *= reduced
+        x_value %= modulus_product
+    return x_value, modulus_product
+
+
+def cyclic_group_table(order, operation="+"):
+    """Operation table on residues; multiplication modulo n need not be a group."""
+    order = int(order)
+    if order < 1 or operation not in ("+", "*"):
+        raise ValueError("Order must be positive and operation '+' or '*'.")
+    op = (lambda a, b: (a+b) % order) if operation == "+" else (lambda a, b: (a*b) % order)
+    return [[op(a, b) for b in range(order)] for a in range(order)]
+
+
+def element_order_mod(element, modulus):
+    """Multiplicative order of a unit modulo modulus."""
+    element, modulus = int(element), int(modulus)
+    if modulus < 2 or math.gcd(element, modulus) != 1:
+        raise ValueError("Element must be a unit modulo an integer >= 2.")
+    value = element % modulus
+    for order in range(1, modulus + 1):
+        if value == 1:
+            return order
+        value = (value * element) % modulus
+    raise ArithmeticError("Order search did not converge.")
+
+
+def finite_complex_invariants(maximal_simplices):
+    """Return f-vector and Euler characteristic for a finite simplicial complex.
+
+    Betti-0 is computed from its 1-skeleton. Betti-1 is supplied only when
+    the complex is one-dimensional; higher-dimensional Betti numbers need
+    boundary-matrix reduction and are deliberately not inferred here.
+    """
+    faces = set()
+    for simplex in maximal_simplices:
+        vertices = tuple(dict.fromkeys(simplex))
+        if not vertices:
+            continue
+        for mask in range(1, 1 << len(vertices)):
+            faces.add(frozenset(vertices[i] for i in range(len(vertices)) if mask & (1 << i)))
+    if not faces:
+        return {"f_vector": [], "euler_characteristic": 0, "betti_0": 0, "betti_1": 0}
+    dimensions = max(map(len, faces))
+    f_vector = [sum(len(face) == d + 1 for face in faces) for d in range(dimensions + 1)]
+    euler = sum((-1)**d * count for d, count in enumerate(f_vector))
+    vertices = {next(iter(face)) for face in faces if len(face) == 1}
+    adjacency = {vertex: set() for vertex in vertices}
+    for face in faces:
+        if len(face) == 2:
+            a, b = tuple(face)
+            adjacency[a].add(b)
+            adjacency[b].add(a)
+    components, unseen = 0, set(vertices)
+    while unseen:
+        components += 1
+        stack = [unseen.pop()]
+        while stack:
+            for neighbor in adjacency[stack.pop()] & unseen:
+                unseen.remove(neighbor)
+                stack.append(neighbor)
+    result = {"f_vector": f_vector, "euler_characteristic": euler, "betti_0": components}
+    if dimensions <= 1:
+        result["betti_1"] = components - euler
+    return result
+
+
+def logistic_map(initial, growth_rate, iterations=20):
+    """Return the orbit x[n+1] = r*x[n]*(1-x[n])."""
+    if iterations < 0:
+        raise ValueError("Iterations must be nonnegative.")
+    value = float(initial)
+    orbit = [value]
+    for _ in range(int(iterations)):
+        value = growth_rate * value * (1-value)
+        orbit.append(value)
+    return orbit
+
+
+def logistic_lyapunov(initial, growth_rate, iterations=1000, discard=100):
+    """Estimate the logistic-map Lyapunov exponent after transient steps."""
+    if iterations <= 0 or discard < 0:
+        raise ValueError("Use positive iterations and nonnegative discard.")
+    value = float(initial)
+    total = 0.0
+    for index in range(int(iterations) + int(discard)):
+        derivative_value = abs(growth_rate * (1 - 2*value))
+        value = growth_rate * value * (1-value)
+        if index >= discard:
+            total += math.log(max(derivative_value, 1e-300))
+    return total / iterations
+
+
+def cobweb_data(initial, growth_rate, iterations=20):
+    """Return (x[n], x[n+1]) pairs for plotting a logistic-map cobweb."""
+    orbit = logistic_map(initial, growth_rate, iterations)
+    return list(zip(orbit[:-1], orbit[1:]))
+
+
+# =========================================================
+# INFERENCE, GRAPH THEORY, NUMERICAL METHODS, UNITS,
+# ADVANCED LINEAR ALGEBRA, ABSTRACT ALGEBRA, AND TOPOLOGY
+# =========================================================
+
+def mean_confidence_interval(data, confidence=0.95):
+    """Student-t confidence interval for the population mean."""
+    from scipy.stats import sem, t
+    values = np.asarray(data, dtype=float)
+    if values.ndim != 1 or len(values) < 2 or not 0 < confidence < 1:
+        raise ValueError("Provide at least two data points and confidence in (0, 1).")
+    mean = float(np.mean(values))
+    standard_error = float(sem(values))
+    critical = float(t.ppf((1 + confidence) / 2, len(values) - 1))
+    margin = critical * standard_error
+    return {"mean": mean, "standard_error": standard_error,
+            "confidence": confidence, "interval": (mean-margin, mean+margin)}
+
+
+def one_sample_t_test(data, population_mean=0):
+    from scipy.stats import ttest_1samp
+    values = np.asarray(data, dtype=float)
+    if values.size < 2:
+        raise ValueError("At least two observations are required.")
+    result = ttest_1samp(values, population_mean)
+    return {"statistic": float(result.statistic), "p_value": float(result.pvalue),
+            "degrees_of_freedom": int(values.size - 1)}
+
+
+def two_sample_t_test(sample_a, sample_b, equal_variance=False):
+    from scipy.stats import ttest_ind
+    a, b = np.asarray(sample_a, dtype=float), np.asarray(sample_b, dtype=float)
+    if a.size < 2 or b.size < 2:
+        raise ValueError("Each sample must contain at least two observations.")
+    result = ttest_ind(a, b, equal_var=bool(equal_variance))
+    return {"statistic": float(result.statistic), "p_value": float(result.pvalue),
+            "equal_variance_assumed": bool(equal_variance)}
+
+
+def chi_square_goodness_of_fit(observed, expected=None):
+    from scipy.stats import chisquare
+    observed = np.asarray(observed, dtype=float)
+    if observed.ndim != 1 or observed.size < 2 or np.any(observed < 0):
+        raise ValueError("Observed counts must be a nonnegative vector of length >= 2.")
+    expected_values = None if expected is None else np.asarray(expected, dtype=float)
+    if expected_values is not None and (expected_values.shape != observed.shape or np.any(expected_values <= 0)):
+        raise ValueError("Expected counts must be positive and match the observed counts.")
+    result = chisquare(observed, expected_values)
+    return {"statistic": float(result.statistic), "p_value": float(result.pvalue),
+            "degrees_of_freedom": int(observed.size - 1)}
+
+
+def distribution_probability(distribution, value, *parameters, tail="cdf"):
+    """CDF, survival probability, or quantile for common scipy distributions."""
+    from scipy import stats as _stats
+    aliases = {"normal": "norm", "gaussian": "norm", "student_t": "t",
+               "chisquare": "chi2", "chi_square": "chi2", "f": "f",
+               "binomial": "binom", "poisson": "poisson", "exponential": "expon"}
+    name = aliases.get(str(distribution).lower(), str(distribution).lower())
+    if name not in {"norm", "t", "chi2", "f", "binom", "poisson", "expon", "uniform", "gamma", "beta"}:
+        raise ValueError("Unsupported distribution name.")
+    dist = getattr(_stats, name)
+    method = {"cdf": dist.cdf, "sf": dist.sf, "ppf": dist.ppf}.get(str(tail).lower())
+    if method is None:
+        raise ValueError("tail must be 'cdf', 'sf', or 'ppf'.")
+    result = method(value, *parameters)
+    return float(result) if np.ndim(result) == 0 else np.asarray(result).tolist()
+
+
+def _adjacency_dict(graph):
+    adjacency = {}
+    for node, neighbors in graph.items():
+        adjacency.setdefault(node, {})
+        items = neighbors.items() if isinstance(neighbors, dict) else ((neighbor, 1) for neighbor in neighbors)
+        for neighbor, weight in items:
+            weight = float(weight)
+            if weight < 0:
+                raise ValueError("Graph edge weights must be nonnegative.")
+            adjacency[node][neighbor] = weight
+            adjacency.setdefault(neighbor, {})
+    return adjacency
+
+
+def graph_shortest_path(graph, start, goal):
+    """Dijkstra shortest path on {node: [neighbors]} or {node: {neighbor: weight}}."""
+    import heapq
+    adjacency = _adjacency_dict(graph)
+    if start not in adjacency or goal not in adjacency:
+        raise ValueError("Start and goal must occur in the graph.")
+    distances, previous = {start: 0.0}, {}
+    queue = [(0.0, 0, start)]
+    sequence = 1
+    while queue:
+        distance_value, _, node = heapq.heappop(queue)
+        if distance_value != distances.get(node):
+            continue
+        if node == goal:
+            break
+        for neighbor, weight in adjacency[node].items():
+            candidate = distance_value + weight
+            if candidate < distances.get(neighbor, math.inf):
+                distances[neighbor], previous[neighbor] = candidate, node
+                heapq.heappush(queue, (candidate, sequence, neighbor))
+                sequence += 1
+    if goal not in distances:
+        return {"path": None, "distance": math.inf}
+    path, node = [goal], goal
+    while node != start:
+        node = previous[node]
+        path.append(node)
+    return {"path": list(reversed(path)), "distance": distances[goal]}
+
+
+def graph_connected_components(graph):
+    adjacency = _adjacency_dict(graph)
+    for node, neighbors in list(adjacency.items()):
+        for neighbor, weight in list(neighbors.items()):
+            adjacency[neighbor].setdefault(node, weight)
+    unseen, components = set(adjacency), []
+    while unseen:
+        seed = unseen.pop()
+        component, stack = {seed}, [seed]
+        while stack:
+            node = stack.pop()
+            for neighbor in adjacency[node]:
+                if neighbor in unseen:
+                    unseen.remove(neighbor)
+                    component.add(neighbor)
+                    stack.append(neighbor)
+        components.append(component)
+    return components
+
+
+def graph_topological_sort(directed_graph):
+    """Kahn topological sort; raises ValueError for directed cycles."""
+    adjacency = {node: set(neighbors) for node, neighbors in directed_graph.items()}
+    for neighbors in list(adjacency.values()):
+        for neighbor in neighbors:
+            adjacency.setdefault(neighbor, set())
+    indegree = {node: 0 for node in adjacency}
+    for neighbors in adjacency.values():
+        for neighbor in neighbors:
+            indegree[neighbor] += 1
+    ready = [node for node, degree in indegree.items() if degree == 0]
+    ordered = []
+    while ready:
+        node = ready.pop()
+        ordered.append(node)
+        for neighbor in adjacency[node]:
+            indegree[neighbor] -= 1
+            if indegree[neighbor] == 0:
+                ready.append(neighbor)
+    if len(ordered) != len(adjacency):
+        raise ValueError("The directed graph contains a cycle.")
+    return ordered
+
+
+def optimize_expression(expression, variable, bounds):
+    """Find a bounded scalar minimum of a symbolic expression."""
+    from scipy.optimize import minimize_scalar
+    symbol = sp.Symbol(str(variable))
+    function = sp.lambdify(symbol, sp.sympify(expression), modules="numpy")
+    result = minimize_scalar(function, bounds=tuple(map(float, bounds)), method="bounded")
+    if not result.success:
+        raise RuntimeError(result.message)
+    return {"x": float(result.x), "value": float(result.fun), "success": bool(result.success)}
+
+
+def optimize_multivariate(expression, variables, initial):
+    """Find a local minimum of a symbolic expression from an initial point."""
+    from scipy.optimize import minimize
+    symbols = [sp.Symbol(str(name)) for name in variables]
+    if len(symbols) != len(initial):
+        raise ValueError("variables and initial must have the same length.")
+    function = sp.lambdify(symbols, sp.sympify(expression), modules="numpy")
+    objective = lambda point: float(function(*point))
+    result = minimize(objective, np.asarray(initial, dtype=float))
+    return {"x": result.x.tolist(), "value": float(result.fun),
+            "success": bool(result.success), "message": str(result.message)}
+
+
+def solve_nonlinear_system(function, initial):
+    """Solve a numeric vector equation with scipy.optimize.root."""
+    from scipy.optimize import root
+    result = root(function, np.asarray(initial, dtype=float))
+    return {"solution": result.x.tolist(), "success": bool(result.success),
+            "message": str(result.message), "residual": np.asarray(result.fun).tolist()}
+
+
+def solve_symbolic_ode(rhs_expression, time_span, initial_value, points=100):
+    """Numerically solve y' = rhs_expression(t, y), with t and y as symbols."""
+    from scipy.integrate import solve_ivp
+    t_symbol, y_symbol = sp.symbols("t y")
+    rhs = sp.lambdify((t_symbol, y_symbol), sp.sympify(rhs_expression), modules="numpy")
+    t_eval = np.linspace(float(time_span[0]), float(time_span[1]), int(points))
+    if len(t_eval) < 2:
+        raise ValueError("points must be at least 2.")
+    result = solve_ivp(lambda t, y: [rhs(t, y[0])], tuple(time_span), [initial_value], t_eval=t_eval)
+    if not result.success:
+        raise RuntimeError(result.message)
+    return {"t": result.t.tolist(), "y": result.y[0].tolist()}
+
+
+def singular_value_decomposition(matrix):
+    u, singular_values, vh = np.linalg.svd(np.asarray(matrix, dtype=float), full_matrices=False)
+    return {"u": u.tolist(), "singular_values": singular_values.tolist(), "vh": vh.tolist()}
+
+
+def matrix_least_squares(matrix, values):
+    solution, residuals, rank_value, singular_values = np.linalg.lstsq(
+        np.asarray(matrix, dtype=float), np.asarray(values, dtype=float), rcond=None)
+    return {"solution": solution.tolist(), "residuals": residuals.tolist(),
+            "rank": int(rank_value), "singular_values": singular_values.tolist()}
+
+
+def matrix_condition_number(matrix, norm=None):
+    return float(np.linalg.cond(np.asarray(matrix, dtype=float), p=norm))
+
+
+def eigen_decomposition(matrix):
+    values, vectors = np.linalg.eig(np.asarray(matrix, dtype=float))
+    return {"eigenvalues": values.tolist(), "eigenvectors": vectors.tolist()}
+
+
+_UNIT_TABLE = {
+    "m": ("length", 1.0), "km": ("length", 1000.0), "cm": ("length", 0.01),
+    "mm": ("length", 0.001), "mi": ("length", 1609.344), "ft": ("length", 0.3048),
+    "in": ("length", 0.0254), "yd": ("length", 0.9144),
+    "kg": ("mass", 1.0), "g": ("mass", 0.001), "mg": ("mass", 1e-6),
+    "lb": ("mass", 0.45359237), "oz": ("mass", 0.028349523125),
+    "s": ("time", 1.0), "min": ("time", 60.0), "h": ("time", 3600.0),
+    "day": ("time", 86400.0), "l": ("volume", 0.001), "ml": ("volume", 1e-6),
+    "m3": ("volume", 1.0), "gal": ("volume", 0.003785411784),
+    "pa": ("pressure", 1.0), "kpa": ("pressure", 1000.0),
+    "bar": ("pressure", 100000.0), "psi": ("pressure", 6894.757293168),
+    "j": ("energy", 1.0), "kj": ("energy", 1000.0), "cal": ("energy", 4.184),
+    "kwh": ("energy", 3.6e6), "w": ("power", 1.0), "kw": ("power", 1000.0),
+    "rad": ("angle", 1.0), "deg": ("angle", math.pi/180),
+    "k": ("temperature", 1.0), "c": ("temperature", 1.0), "f": ("temperature", 5/9),
+}
+
+
+def unit_convert(value, from_unit, to_unit):
+    """Convert common length, mass, time, volume, pressure, energy, power, angle, and temperature units."""
+    source, target = str(from_unit).lower(), str(to_unit).lower()
+    if source not in _UNIT_TABLE or target not in _UNIT_TABLE:
+        raise ValueError("Unsupported unit. Use documented SI and common customary abbreviations.")
+    source_dim, source_factor = _UNIT_TABLE[source]
+    target_dim, target_factor = _UNIT_TABLE[target]
+    if source_dim != target_dim:
+        raise ValueError(f"Cannot convert {source_dim} to {target_dim}.")
+    value = float(value)
+    if source_dim == "temperature":
+        kelvin = value + 273.15 if source == "c" else (value - 32) * 5/9 + 273.15 if source == "f" else value
+        return kelvin if target == "k" else kelvin - 273.15 if target == "c" else (kelvin - 273.15) * 9/5 + 32
+    return value * source_factor / target_factor
+
+
+def dimensional_check(left_dimensions, right_dimensions):
+    """Compare dimension exponent maps such as {'L': 1, 'T': -2}."""
+    def normalized(dimensions):
+        if not isinstance(dimensions, dict):
+            raise TypeError("Dimensions must be dictionaries mapping symbols to exponents.")
+        return {str(key): float(power) for key, power in dimensions.items() if float(power) != 0}
+    left, right = normalized(left_dimensions), normalized(right_dimensions)
+    return {"compatible": left == right, "left": left, "right": right}
+
+
+def polynomial_division(dividend, divisor, variable="x"):
+    symbol = sp.Symbol(str(variable))
+    quotient, remainder = sp.div(sp.Poly(sp.sympify(dividend), symbol),
+                                 sp.Poly(sp.sympify(divisor), symbol))
+    return {"quotient": quotient.as_expr(), "remainder": remainder.as_expr()}
+
+
+def polynomial_gcd(polynomial_a, polynomial_b, variable="x"):
+    symbol = sp.Symbol(str(variable))
+    return sp.gcd(sp.Poly(sp.sympify(polynomial_a), symbol),
+                  sp.Poly(sp.sympify(polynomial_b), symbol)).as_expr()
+
+
+def permutation_cycles(permutation):
+    """Cycle decomposition of a permutation represented by its image list (0-based)."""
+    image = [int(value) for value in permutation]
+    if sorted(image) != list(range(len(image))):
+        raise ValueError("Input must be a permutation of 0 through n-1.")
+    seen, cycles = set(), []
+    for start in range(len(image)):
+        if start in seen:
+            continue
+        cycle, current = [], start
+        while current not in seen:
+            seen.add(current)
+            cycle.append(current)
+            current = image[current]
+        cycles.append(cycle)
+    return cycles
+
+
+def simplicial_homology(maximal_simplices):
+    """Compute f-vector, Euler characteristic, and Betti numbers over GF(2)."""
+    import itertools
+    faces = set()
+    for simplex in maximal_simplices:
+        vertices = tuple(dict.fromkeys(simplex))
+        for size in range(1, len(vertices) + 1):
+            faces.update(frozenset(face) for face in itertools.combinations(vertices, size))
+    if not faces:
+        return {"f_vector": [], "euler_characteristic": 0, "betti_numbers_gf2": []}
+    dimension = max(len(face) for face in faces) - 1
+    simplices = {k: sorted((face for face in faces if len(face) == k+1), key=lambda face: tuple(sorted(map(str, face))))
+                 for k in range(dimension + 1)}
+
+    def gf2_rank(matrix):
+        matrix = [row[:] for row in matrix]
+        if not matrix:
+            return 0
+        row_count, column_count, pivot_row = len(matrix), len(matrix[0]), 0
+        for column in range(column_count):
+            pivot = next((r for r in range(pivot_row, row_count) if matrix[r][column]), None)
+            if pivot is None:
+                continue
+            matrix[pivot_row], matrix[pivot] = matrix[pivot], matrix[pivot_row]
+            for r in range(row_count):
+                if r != pivot_row and matrix[r][column]:
+                    matrix[r] = [a ^ b for a, b in zip(matrix[r], matrix[pivot_row])]
+            pivot_row += 1
+            if pivot_row == row_count:
+                break
+        return pivot_row
+
+    boundary_ranks = [0] * (dimension + 2)
+    for k in range(1, dimension + 1):
+        lower_index = {face: i for i, face in enumerate(simplices[k-1])}
+        matrix = [[0] * len(simplices[k]) for _ in simplices[k-1]]
+        for column, simplex in enumerate(simplices[k]):
+            for face in itertools.combinations(simplex, k):
+                matrix[lower_index[frozenset(face)]][column] = 1
+        boundary_ranks[k] = gf2_rank(matrix)
+    betti = [len(simplices[k]) - boundary_ranks[k] - boundary_ranks[k+1]
+             for k in range(dimension + 1)]
+    f_vector = [len(simplices[k]) for k in range(dimension + 1)]
+    return {"f_vector": f_vector, "euler_characteristic": sum((-1)**k * count for k, count in enumerate(f_vector)),
+            "betti_numbers_gf2": betti}
+
+
+# =========================================================
+# RECENT CORE SCIENTIFIC-PACKAGE FEATURES
+# =========================================================
+
+def scipy_whittaker_henderson(signal, lamb="reml", order=2, weights=None):
+    """Use SciPy's Whittaker-Henderson signal smoother (SciPy 1.18+)."""
+    try:
+        from scipy.signal import whittaker_henderson
+    except ImportError as exc:
+        raise ImportError(
+            "Whittaker-Henderson smoothing requires SciPy 1.18 or newer."
+        ) from exc
+    result = whittaker_henderson(signal, lamb=lamb, order=order, weights=weights)
+    return {"smoothed": np.asarray(result.x).tolist(), "lambda": float(result.lamb)}
+
+
+def numpy_sort(data, descending=False, axis=-1, stable=False):
+    """Sort using NumPy's 2.5 descending option, with an older-NumPy fallback."""
+    values = np.asarray(data)
+    try:
+        return np.sort(values, axis=axis, descending=bool(descending), stable=bool(stable))
+    except TypeError:
+        kind = "stable" if stable else "quicksort"
+        if not descending:
+            return np.sort(values, axis=axis, kind=kind)
+        if values.ndim == 0:
+            return values
+        moved = np.moveaxis(values, axis, -1)
+        result = np.empty_like(moved)
+        for index in np.ndindex(moved.shape[:-1]):
+            row = moved[index]
+            try:
+                nan_mask = np.isnan(row)
+            except TypeError:
+                nan_mask = np.zeros(row.shape, dtype=bool)
+            result[index] = np.concatenate((np.sort(row[~nan_mask], kind=kind)[::-1], row[nan_mask]))
+        return np.moveaxis(result, -1, axis)
+
+
+def numpy_polyval_nd(points, coefficients):
+    """Evaluate an N-D power-series polynomial using NumPy 2.5 or a fallback."""
+    polynomial = np.polynomial.polynomial
+    evaluator = getattr(polynomial, "polyvalnd", None)
+    coefficients = np.asarray(coefficients)
+    points = [np.asarray(point) for point in points]
+    if evaluator is not None:
+        return evaluator(points, coefficients)
+    if coefficients.ndim != len(points):
+        raise ValueError("The fallback evaluator requires one coefficient axis per point dimension.")
+    points = np.broadcast_arrays(*points)
+    result = np.zeros(points[0].shape, dtype=np.result_type(coefficients, *points, float))
+    for powers in np.ndindex(coefficients.shape):
+        term = coefficients[powers]
+        for point, power in zip(points, powers):
+            term = term * point**power
+        result = result + term
+    return result
+
+
+def pandas_select(data, columns, computed=None):
+    """Select existing and computed DataFrame columns, using pandas 3.1 when available."""
+    frame = data.copy() if isinstance(data, pd.DataFrame) else pd.DataFrame(data)
+    columns = [columns] if isinstance(columns, (str, bytes)) else list(columns)
+    computed = dict(computed or {})
+    selector = getattr(frame, "select", None)
+    if selector is not None:
+        return selector(columns, **computed)
+    for name, expression in computed.items():
+        frame[name] = expression(frame) if callable(expression) else expression
+    return frame.loc[:, columns + list(computed)]
+
+
+def pandas_filter_rows(data, condition, na=False):
+    """Filter DataFrame rows by a boolean mask, using pandas 3.1's filter(cond=...)."""
+    frame = data.copy() if isinstance(data, pd.DataFrame) else pd.DataFrame(data)
+    mask = condition(frame) if callable(condition) else condition
+    try:
+        return frame.filter(cond=mask, na=na)
+    except TypeError:
+        mask = pd.Series(mask, index=frame.index, dtype="boolean").fillna(bool(na))
+        return frame.loc[mask.astype(bool)]
+
+
+def matplotlib_grouped_bar(
+    data, tick_labels=None, labels=None, orientation="vertical",
+    group_spacing=1.5, bar_spacing=0, colors=None, show=False, **kwargs
+):
+    """Create grouped bars with Matplotlib 3.11's Axes.grouped_bar or a fallback."""
+    fig, ax = plt.subplots()
+    grouped_bar = getattr(ax, "grouped_bar", None)
+    if grouped_bar is not None:
+        grouped_bar(
+            data, tick_labels=tick_labels, labels=labels,
+            orientation=orientation, group_spacing=group_spacing,
+            bar_spacing=bar_spacing, colors=colors, **kwargs
+        )
+    else:
+        datasets = list(data.values()) if isinstance(data, dict) else list(data)
+        group_names = list(data.keys()) if isinstance(data, dict) and labels is None else labels
+        datasets = [np.asarray(values, dtype=float) for values in datasets]
+        if not datasets or any(values.ndim != 1 for values in datasets):
+            raise ValueError("Provide a nonempty collection of one-dimensional datasets.")
+        if len({len(values) for values in datasets}) != 1:
+            raise ValueError("All grouped-bar datasets must have the same length.")
+        category_count = len(datasets[0])
+        positions = np.arange(category_count) * float(group_spacing)
+        width = max(0.01, (1 - float(bar_spacing)) * 0.8 / len(datasets))
+        for index, values in enumerate(datasets):
+            offset = (index - (len(datasets) - 1) / 2) * width
+            label = group_names[index] if group_names is not None else None
+            color = colors[index] if colors is not None and not isinstance(colors, str) else colors
+            if orientation == "horizontal":
+                ax.barh(positions + offset, values, height=width, label=label, color=color, **kwargs)
+            elif orientation == "vertical":
+                ax.bar(positions + offset, values, width=width, label=label, color=color, **kwargs)
+            else:
+                raise ValueError("orientation must be 'vertical' or 'horizontal'.")
+        if tick_labels is not None:
+            if orientation == "horizontal":
+                ax.set_yticks(positions, tick_labels)
+            else:
+                ax.set_xticks(positions, tick_labels)
+        if group_names is not None:
+            ax.legend()
+    if show:
+        plt.show()
+    return fig, ax
 
 
 # ---------------- PHYSICS UPGRADES ----------------
@@ -42285,13 +43169,117 @@ ABOUT_TITLES = {'en': 'About Dave',
  'ja': 'Daveについて',
  'zh': '关于 Dave'}
 
-def show_help():
-    """Display complete English reference or localized help and command directory."""
-    if language == "en":
-        return _show_help_full_english()
-    names = sorted(name for name, value in variables.items() if callable(value))
-    text = LOCALIZED_HELP_PAGES[language] + "\n" + ", ".join(names)
-    console.print(Panel.fit(text, title=tr("help"), border_style="cyan"))
+_HELP_UI_TEXT = {
+    "en": {"title": "Dave Help", "intro": "Ask how to do something, such as ‘area of a circle’ or ‘convert hex to binary’. Type back to return to the calculator.", "prompt": "What would you like to do? ", "back": "Returning to the calculator.", "empty": "Please describe what you want to calculate."},
+    "es": {"title": "Ayuda de Dave", "intro": "Pregunta cómo hacer algo, por ejemplo ‘área de un círculo’ o ‘convertir hexadecimal a binario’. Escribe back para volver.", "prompt": "¿Qué quieres hacer? ", "back": "Volviendo a la calculadora.", "empty": "Describe qué quieres calcular."},
+    "fr": {"title": "Aide Dave", "intro": "Demandez comment effectuer un calcul, par exemple « aire d’un cercle » ou « convertir hexadécimal en binaire ». Tapez back pour revenir.", "prompt": "Que voulez-vous faire ? ", "back": "Retour à la calculatrice.", "empty": "Décrivez le calcul souhaité."},
+    "ja": {"title": "Dave ヘルプ", "intro": "「円の面積」や「16進数を2進数に変換」のように質問してください。back で計算機に戻ります。", "prompt": "何をしたいですか？ ", "back": "計算機に戻ります。", "empty": "計算したい内容を入力してください。"},
+    "zh": {"title": "Dave 帮助", "intro": "可以询问如何完成计算，例如“圆的面积”或“十六进制转二进制”。输入 back 返回计算器。", "prompt": "你想做什么？ ", "back": "返回计算器。", "empty": "请描述你要计算的内容。"},
+}
+
+_HELP_TOPICS = [
+    {"title": "Basic arithmetic", "keywords": "arithmetic addition add subtract subtraction multiply multiplication divide division exponent power modulo", "answer": "Enter arithmetic directly. Use parentheses to control order.", "examples": ["2 + 2", "(10 - 3) * 4", "2**10"]},
+    {"title": "Trigonometry", "keywords": "trigonometry trig sine sin cosine cos tangent tan inverse arcsin angle degrees radians deg rad", "answer": "Use sin, cos, and tan. Enter deg or rad first to choose angle mode; inverse trig results follow that mode.", "examples": ["deg", "sin(30)", "asin(0.5)"]},
+    {"title": "Geometry", "keywords": "geometry area circle circumference radius sphere volume triangle polygon perimeter distance cone cylinder", "answer": "Use the shape-specific function and pass its dimensions. Polygon vertices should be ordered (x, y) pairs.", "examples": ["circle_area(5)", "triangle_area(3, 4, 5)", "polygon_area([(0,0), (4,0), (4,3), (0,3)])"]},
+    {"title": "Calculus", "keywords": "calculus derivative differentiate differentiation integral integrate integration limit gradient hessian ode summation sigma finite sum series", "answer": "Use quoted symbolic expressions for calculus helpers. summation(expression, start, end, variable) evaluates sigma notation with inclusive integer bounds; variable defaults to x.", "examples": ["derivative(\"x**3\")", "definite_integral(\"x**2\", \"x\", 0, 3)", "summation(\"k**2\", 1, 5, \"k\")"]},
+    {"title": "Statistics", "keywords": "statistics statistic mean average median mode variance standard deviation percentile confidence interval t test paired anova chi square correlation regression", "answer": "Pass observations or groups as lists. Use fit_regression for common TI-84-style fits and the inference commands for tests and intervals.", "examples": ["fit_regression([1,2,3], [2,4,6], \"linear\")", "paired_t_test([2,3,4], [1,2,3])", "one_way_anova([1,2,3], [3,4,5])"]},
+    {"title": "Probability", "keywords": "probability chance odds binomial poisson normal distribution cdf ppf quantile", "answer": "Use a distribution-specific helper or the general distribution_probability command.", "examples": ["binomial_probability(10, 3, 0.5)", "poisson_probability(2, 3)", "distribution_probability(\"normal\", 1.96, 0, 1)"]},
+    {"title": "Base conversion and arithmetic", "keywords": "base convert conversion binary octal decimal hexadecimal hex radix number base calculator", "answer": "Base conversion accepts bases 2 through 36. Fractional results are rounded to the requested number of digits.", "examples": ["base_convert_number(\"FF\", 16, 2)", "base_convert_number(\"0.2\", 3, 10, 2)", "base_calculate(\"FF\", \"+\", \"1\", 16)"]},
+    {"title": "Units", "keywords": "unit units convert conversion meters centimeters kilograms pounds temperature fahrenheit celsius dimensional analysis dimensions", "answer": "Use unit_convert for compatible units, and dimensional_check to compare dimension-exponent maps.", "examples": ["unit_convert(100, \"cm\", \"m\")", "unit_convert(32, \"f\", \"c\")", "dimensional_check({\"L\": 1}, {\"L\": 1})"]},
+    {"title": "Function tables and regression", "keywords": "table values function regression fit linear quadratic cubic quartic logarithmic exponential power logistic sinusoidal", "answer": "Build an inclusive x-value table with function_table and compare familiar regression models with fit_regression.", "examples": ["function_table(\"x**2\", -2, 2)", "fit_regression([1,2,3], [2,4,6], \"linear\")"]},
+    {"title": "Finance", "keywords": "finance loan payment mortgage amortization cash flow irr internal rate return present value future value time value money", "answer": "Use amortization_schedule for loan payment breakdowns, finance_tvm to solve one missing time-value-of-money quantity, and cash_flow_irr for periodic cash flows. Rates are annual decimals.", "examples": ["finance_tvm(\"payment\", periods=360, annual_rate=0.06, present_value=250000, future_value=0)", "amortization_schedule(250000, 0.06, 30)", "cash_flow_irr([-100, 60, 60])"]},
+    {"title": "Graphing", "keywords": "graph plot graphing plotting function curve chart grouped bar histogram", "answer": "Use graph for a single expression, or a chart helper for data. Graph expressions use x as the independent variable.", "examples": ["graph(x**2)", "histogram([1, 2, 2, 3])", "matplotlib_grouped_bar({\"A\": [2, 4], \"B\": [3, 5]}, tick_labels=[\"x\", \"y\"]) "]},
+    {"title": "Matrices and linear algebra", "keywords": "matrix matrices determinant inverse eigen eigenvalue eigenvector svd singular value least squares linear algebra", "answer": "Pass matrices as nested lists. The decomposition helpers return named result fields.", "examples": ["det([[1, 2], [3, 4]])", "eigen_decomposition([[2, 0], [0, 3]])", "singular_value_decomposition([[1, 2], [3, 4]])"]},
+    {"title": "Logic and discrete math", "keywords": "logic boolean truth table discrete combinatorics combinations set power set permutation", "answer": "Use truth_table for Boolean expressions and the set/combinatorics helpers for finite collections.", "examples": ["truth_table(\"A and not B\", [\"A\", \"B\"])", "combinations(10, 3)", "set_power_set([1, 2, 3])"]},
+    {"title": "Meteorology and climate", "keywords": "meteorology weather heat index heat humidity dew point vapor pressure deficit wind chill climate degree days evapotranspiration co2 radiative forcing", "answer": "Use the weather-index functions with Celsius and km/h as named. Heat index and wind chill are empirical apparent-temperature estimates; CO2 forcing is a simplified logarithmic approximation.", "examples": ["heat_index_apparent_c(32, 70)", "wind_chill_apparent_c(0, 20)", "vapor_pressure_deficit_kpa(25, 50)", "co2_radiative_forcing_w_m2(420)"]},
+    {"title": "Ecology and population sampling", "keywords": "ecology biodiversity species population prey predator capture recapture richness diversity ecosystem", "answer": "Use diversity indices for abundance counts, Chapman capture/recapture for a two-sample estimate, and Lotka–Volterra RK4 for a simple predator–prey model.", "examples": ["chapman_capture_recapture(100, 80, 20)", "lotka_volterra_rk4(40, 9, 1.1, 0.04, 0.02, 0.4, 0.01, 20)", "pielou_evenness([10, 8, 4])"]},
+    {"title": "Digital signal processing", "keywords": "signal processing audio digital filter frequency fourier transform dft idft convolution autocorrelation moving average spectrum lowpass", "answer": "Signal helpers work on finite sample lists. The direct DFT is intended for short sequences; use a low-pass FIR for simple offline smoothing.", "examples": ["signal_dft([1, 0, -1, 0])", "signal_autocorrelation([1, 2, 3, 2, 1], 3)", "signal_fir_lowpass([1, 0, 1, 0, 1], 10, 2, taps=5)"]},
+    {"title": "Scientific constants", "keywords": "constants constant physical universal codata astronomical mathematical units chemistry physics astronomy", "answer": "Use scientific_constant(name) for value, units, precision status, and source; use scientific_constants(category) to browse. Descriptive names avoid ambiguous one-letter symbols.", "examples": ["scientific_constant(\"boltzmann_constant\")", "scientific_constant_value(\"astronomical_unit\")", "scientific_constants(\"astronomy\")"]},
+    {"title": "Packages and scientific tools", "keywords": "package packages install available status astronomy chemistry science scientific library module", "answer": "Inspect package APIs, call public functions by dotted path, and read public constants. Only installed packages work; API-specific data, hardware, and system dependencies still apply.", "examples": ["scientific_package_api(\"numpy\", query=\"mean\")", "scientific_package_call(\"numpy\", \"mean\", [1, 2, 3])", "scientific_package_value(\"numpy\", \"pi\")"]},
+    {"title": "Help, history, and language", "keywords": "help history previous answer language translate quit exit", "answer": "Ask another question here, use history to review calculations, or change the interface language with lang followed by a language code.", "examples": ["history", "lang es", "back"]},
+]
+
+
+_HELP_STOP_WORDS = {"a", "an", "the", "i", "me", "my", "you", "do", "does", "how", "to", "for", "of", "is", "can", "please", "want", "need", "with", "in", "on", "and", "or", "what", "calculate", "find", "get", "use"}
+
+
+def _help_tokens(text):
+    return {token for token in re.findall(r"[a-z0-9_]+", str(text).lower()) if token not in _HELP_STOP_WORDS}
+
+
+def _answer_help_question(question):
+    """Find a concise topic answer or rank matching registered commands."""
+    query_tokens = _help_tokens(question)
+    if not query_tokens:
+        return _HELP_UI_TEXT[language]["empty"]
+
+    ranked_topics = []
+    for topic in _HELP_TOPICS:
+        searchable = _help_tokens(topic["title"] + " " + topic["keywords"] + " " + " ".join(topic["examples"]))
+        score = sum(2 if token in searchable else 0 for token in query_tokens)
+        if score:
+            ranked_topics.append((score, topic))
+    ranked_topics.sort(key=lambda item: item[0], reverse=True)
+
+    if ranked_topics and ranked_topics[0][0] >= 2:
+        topic = ranked_topics[0][1]
+        answer = [topic["title"], topic["answer"], "Try:"]
+        answer.extend("  " + example for example in topic["examples"])
+        return "\n".join(answer)
+
+    import difflib
+    command_matches = []
+    for name, function in variables.items():
+        if not isinstance(name, str) or not name.isidentifier() or not callable(function):
+            continue
+        try:
+            description = inspect.getdoc(function) or ""
+            signature = str(inspect.signature(function))
+        except (TypeError, ValueError):
+            description, signature = "", "(...)"
+        name_tokens = _help_tokens(name.replace("_", " "))
+        doc_tokens = _help_tokens(description)
+        score = 2 * len(query_tokens & name_tokens) + len(query_tokens & doc_tokens)
+        fuzzy = max((difflib.SequenceMatcher(None, token, name_token).ratio()
+                     for token in query_tokens for name_token in name_tokens), default=0)
+        score += fuzzy if fuzzy >= 0.75 else 0
+        if score > 0:
+            command_matches.append((score, name, signature, description))
+    command_matches.sort(key=lambda item: (item[0], item[1]), reverse=True)
+
+    if command_matches:
+        lines = ["Closest commands:"]
+        for _, name, signature, description in command_matches[:4]:
+            lines.append(f"  {name}{signature}")
+            if description:
+                lines.append("    " + description.splitlines()[0])
+        lines.append("Ask a more specific question for an example.")
+        return "\n".join(lines)
+
+    if ranked_topics:
+        topic = ranked_topics[0][1]
+        return f"Did you mean {topic['title'].lower()}?\n{topic['answer']}\nTry: " + ", ".join(topic["examples"][:2])
+    return "I couldn't find a close match. Describe what you have and what you want to calculate, or ask about geometry, calculus, statistics, probability, bases, units, graphs, matrices, or logic."
+
+
+def show_help(question=None):
+    """Run the interactive help chat, or answer one supplied question."""
+    ui = _HELP_UI_TEXT.get(language, _HELP_UI_TEXT["en"])
+    console.print(ui["intro"], markup=False)
+    if question:
+        console.print(_answer_help_question(question), markup=False)
+        return
+    quit_words = {"back", "quit", "exit", "q", "done", "salir", "quitter", "戻る", "返回"}
+    while True:
+        try:
+            question = input(ui["prompt"]).strip()
+        except (EOFError, KeyboardInterrupt):
+            console.print(ui["back"], markup=False)
+            return
+        if question.lower() in quit_words:
+            console.print(ui["back"], markup=False)
+            return
+        console.print(_answer_help_question(question), markup=False)
 
 
 def show_about():
@@ -42488,7 +43476,7 @@ def _language_selftest():
             result = float(_evaluate_expression_command("sqrt(81)"))
             if result != 9.0:
                 raise AssertionError(f"Calculator expression failed in language {code}.")
-            if code not in LOCALIZED_HELP_PAGES or code not in ABOUT_TEXTS:
+            if code not in _HELP_UI_TEXT or code not in LOCALIZED_HELP_PAGES or code not in ABOUT_TEXTS:
                 raise AssertionError(f"Missing localized help or About text for {code}.")
         set_language("zh-CN")
         if language != "zh":
@@ -42631,9 +43619,9 @@ variables = {
     "cos": cos_wrapper,
     "tan": tan_wrapper,
 
-    "asin": sp.asin,
-    "acos": sp.acos,
-    "atan": sp.atan,
+    "asin": asin_wrapper,
+    "acos": acos_wrapper,
+    "atan": atan_wrapper,
     "atomic_to_weight": atomic_to_weight,
     "sec": sp.sec,
     "csc": sp.csc,
@@ -43281,6 +44269,69 @@ variables = {
     "scientific_package_api": scientific_package_api,
     "scientific_package_call": scientific_package_call,
     "scientific_package_value": scientific_package_value,
+    "base_calculate": base_calculate,
+    "base_convert_number": base_convert_number,
+    "binomial_cdf": binomial_cdf,
+    "catalan_constant": catalan_constant,
+    "chi_square_goodness_of_fit": chi_square_goodness_of_fit,
+    "chinese_remainder": chinese_remainder,
+    "cobweb_data": cobweb_data,
+    "combinations_with_repetition": combinations_with_repetition,
+    "cone_volume": cone_volume,
+    "cyclic_group_table": cyclic_group_table,
+    "cyclic_subgroup_mod": cyclic_subgroup_mod,
+    "cylinder_volume": cylinder_volume,
+    "definite_integral": definite_integral,
+    "derivative_at": derivative_at,
+    "dimensional_check": dimensional_check,
+    "distance_2d": distance_2d,
+    "distance_3d": distance_3d,
+    "distribution_probability": distribution_probability,
+    "eigen_decomposition": eigen_decomposition,
+    "element_order_mod": element_order_mod,
+    "euler_mascheroni": euler_mascheroni,
+    "finite_complex_invariants": finite_complex_invariants,
+    "geometric_probability": geometric_probability,
+    "graph_connected_components": graph_connected_components,
+    "graph_shortest_path": graph_shortest_path,
+    "graph_topological_sort": graph_topological_sort,
+    "law_of_cosines_angle": law_of_cosines_angle,
+    "law_of_cosines_side": law_of_cosines_side,
+    "logistic_lyapunov": logistic_lyapunov,
+    "logistic_map": logistic_map,
+    "matplotlib_grouped_bar": matplotlib_grouped_bar,
+    "matrix_condition_number": matrix_condition_number,
+    "matrix_least_squares": matrix_least_squares,
+    "mean_confidence_interval": mean_confidence_interval,
+    "modular_group_table": modular_group_table,
+    "modular_power": modular_power,
+    "modular_units": modular_units,
+    "normal_cdf": normal_cdf,
+    "normal_pdf": normal_pdf,
+    "numpy_polyval_nd": numpy_polyval_nd,
+    "numpy_sort": numpy_sort,
+    "one_sample_t_test": one_sample_t_test,
+    "optimize_expression": optimize_expression,
+    "optimize_multivariate": optimize_multivariate,
+    "pandas_filter_rows": pandas_filter_rows,
+    "pandas_select": pandas_select,
+    "permutation_cycles": permutation_cycles,
+    "phi": golden_ratio,
+    "poisson_probability": poisson_probability,
+    "polygon_area": polygon_area,
+    "polygon_perimeter": polygon_perimeter,
+    "polynomial_division": polynomial_division,
+    "polynomial_gcd": polynomial_gcd,
+    "scipy_whittaker_henderson": scipy_whittaker_henderson,
+    "set_cartesian_product": set_cartesian_product,
+    "set_power_set": set_power_set,
+    "simplicial_homology": simplicial_homology,
+    "singular_value_decomposition": singular_value_decomposition,
+    "solve_nonlinear_system": solve_nonlinear_system,
+    "solve_symbolic_ode": solve_symbolic_ode,
+    "truth_table": truth_table,
+    "two_sample_t_test": two_sample_t_test,
+    "unit_convert": unit_convert,
 }
 
 variables = {
@@ -43294,6 +44345,7 @@ user_vars = {
 }
 
 variables["ans"] = 0
+variables["Ans"] = variables["ans"]
 
 def _evaluate_expression_command(expression):
     """Evaluate an expression through Dave's real expression namespace."""
@@ -43348,7 +44400,7 @@ def _expression_command_selftest():
 
 def main():
     """Start the interactive Dave calculator."""
-    global user_vars
+    global user_vars, angle_mode
     if os.path.exists(SAVE_FILE):
         try:
             with open(SAVE_FILE, "rb") as saved_variables:
@@ -43359,13 +44411,14 @@ def main():
         except (OSError, EOFError, pickle.PickleError, TypeError) as error:
             console.print(f"[red]Could not load saved variables: {error}[/red]")
 
-    try:
-        readline.read_history_file(HISTORY_FILE)
-    except FileNotFoundError:
-        pass
-    except OSError as error:
-        console.print(f"[red]Could not read command history: {error}[/red]")
-    atexit.register(readline.write_history_file, HISTORY_FILE)
+    if readline is not None:
+        try:
+            readline.read_history_file(HISTORY_FILE)
+        except FileNotFoundError:
+            pass
+        except OSError as error:
+            console.print(f"[red]Could not read command history: {error}[/red]")
+        atexit.register(readline.write_history_file, HISTORY_FILE)
 
     while True:
 
@@ -43375,8 +44428,9 @@ def main():
             continue
 
         # ---------------- HELP ----------------
-        if problem.lower() in ("help", "ayuda", "aide", "ヘルプ", "帮助", "ayuda", "aide"):
-            show_help()
+        if problem.lower() in ("help", "ayuda", "aide", "ヘルプ", "帮助") or problem.lower().startswith("help "):
+            question = problem[4:].strip() if problem.lower().startswith("help ") else None
+            show_help(question)
             continue
 
         # ---------------- ABOUT ----------------
@@ -43642,6 +44696,7 @@ def main():
                         _fc_result = _fc_func(*_fc_args, **_fc_kwargs)
                         console.print(str(_fc_result))
                         variables["ans"] = _fc_result
+                        variables["Ans"] = _fc_result
                         history.append(f"{problem} = {_fc_result}")
                         continue
                     except Exception as e:
@@ -43661,6 +44716,7 @@ def main():
                 )
 
                 variables["ans"] = expr
+                variables["Ans"] = expr
                 history.append(f"{problem} = {expr}")
 
             except Exception as e:
