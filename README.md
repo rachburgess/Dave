@@ -349,6 +349,14 @@ compare_fits(
 
 Available models are `linear`, `quadratic`, `exponential`, and `power`. Omit the model list to compare all four. The power model requires positive x values. AICc requires at least two more measurements than the number of fitted parameters. Dave requires SciPy for this command.
 
+### Dave as a Python Package
+
+Dave is now a Python package! Easily install by doing:
+
+```bash
+pip3 install --break-system-packages calculator-dave
+```
+
 ## Reporting Issues
 
 If you encounter issues not covered here, report them with:
