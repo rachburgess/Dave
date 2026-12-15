@@ -354,7 +354,7 @@ Available models are `linear`, `quadratic`, `exponential`, and `power`. Omit the
 Dave is now a Python package! Easily install by doing:
 
 ```bash
-pip3 install --break-system-packages calculator-dave
+pip3 install --break-system-packages dave-calculator
 ```
 
 ## Reporting Issues
