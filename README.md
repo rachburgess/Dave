@@ -2,6 +2,25 @@
 
 Dave is a command-line calculator with standard and scientific math, symbolic algebra, and optional tools for astronomy, chemistry, biology, meteorology, physiology, and other scientific fields.
 
+## Install from PyPI
+
+```sh
+python3 -m pip install dave-calculator
+```
+
+The installed package is imported as `dave`:
+
+```python
+import dave
+
+print(dave.bmi(70, 1.75))
+print(dave.summation("k**2", 1, 5, "k"))
+```
+
+If you previously installed the unrelated `dave` package from PyPI, remove it
+first with `python3 -m pip uninstall dave`; both distributions would otherwise
+install a top-level `dave` module.
+
 This guide starts from a computer or phone with no Python packages installed. Keep Dave's packages in a virtual environment where possible. The platform builds are:
 
 | Platform | Dave file |
@@ -21,10 +40,10 @@ Copy the selected file to your device and run the matching instructions below fr
    ```sh
    python3 dave_macos.py
    ```
-   If the `Dave` command on your system still tries to install Matplotlib, it is
-   an older installed copy. Download the current platform script and run it
-   directly with `python3 dave_macos.py`; downloading a new script does not
-   replace an already installed `Dave` command.
+   If your installed `dave` command still tries to install Matplotlib, it is an
+   older copy. Download the current platform script and run it directly with
+   `python3 dave_macos.py`; downloading a new script does not replace an
+   already installed `dave` command.
    To install packages manually instead:
    ```sh
    python3 -m venv venv
@@ -78,7 +97,7 @@ formula](https://www.ipcc.ch/site/assets/uploads/2018/07/WGI_AR5.Chap_.8_SM.pdf)
 Dave 1.0.3 is distributed as a platform-independent wheel. Install it with:
 
 ```sh
-python -m pip install https://raw.githubusercontent.com/rachburgess/Dave/main/dist/dave-1.0.3-py3-none-any.whl
+python -m pip install https://raw.githubusercontent.com/rachburgess/Dave/main/dist/dave_calculator-1.0.3-py3-none-any.whl
 ```
 
 The wheel supports Python 3.10 through 3.15. Python 3.15.2 dependency resolution
@@ -102,7 +121,7 @@ Plotting is optional. Dave starts without Matplotlib; install it with
 your Python version must be available for plotting to work.
 
 **Optional Chemistry Dependency:**
-- `mendeleev`: Element properties and chemical data; install with `pip install 'dave[chemistry]'`
+- `mendeleev`: Element properties and chemical data; install with `pip install 'dave-calculator[chemistry]'`
 
 **Astronomy:**
 - `astropy`, `skyfield`, `APLpy`, `astroML`, `astroplan`, `astropy_healpix`, `astropy_iers_data`, `astroquery`, `jplephem`, `poliastro`, `pyerfa`, `pyvo`, `reproject`, `sunpy`
@@ -287,7 +306,7 @@ regressions, and distribution functions require SciPy.
 Elemental is Dave's scientific scripting language for `.el` programs. Its
 indentation-based syntax is familiar, but Elemental is its own language rather
 than a promise of Python compatibility. Install Dave with `python3 -m pip
-install .`, then type `dave` to start the Elemental prompt. Run a saved program
+install dave-calculator`, then type `dave` to start the Elemental prompt. Run a saved program
 with `dave program.el`; use `dave calculator` to open the full scientific
 calculator interface.
 
@@ -323,8 +342,8 @@ The legacy scientific calculator UI remains available as `dave calculator` or
 by typing `dave` at the Elemental prompt.
 Optional scientific libraries are not installed at startup; a feature reports
 an import error if its required package is unavailable. Install the optional
-chemistry dependency with `python3 -m pip install 'dave[chemistry]'` to enable
-Mendeleev-backed element properties through `pip install 'dave[chemistry]'` on Python 3.11 through 3.15.
+chemistry dependency with `python3 -m pip install 'dave-calculator[chemistry]'`
+to enable Mendeleev-backed element properties on Python 3.11 through 3.15.
 
 Elemental is still evolving. In particular, `async for`,
 `async with`, async comprehensions, relative imports, and class metaclasses are
@@ -332,7 +351,7 @@ not supported. Unsupported syntax or operations are reported with the relevant
 source location when available. Run its conformance tests with:
 
 ```sh
-PYTHONPATH=dave python3 tests/test_elemental.py
+PYTHONPATH=. python3 -m unittest discover tests
 ```
 
 ### Comparing Data Fits
@@ -348,14 +367,6 @@ compare_fits(
 ```
 
 Available models are `linear`, `quadratic`, `exponential`, and `power`. Omit the model list to compare all four. The power model requires positive x values. AICc requires at least two more measurements than the number of fitted parameters. Dave requires SciPy for this command.
-
-### Dave as a Python Package
-
-Dave is now a Python package! Easily install by doing:
-
-```bash
-pip3 install --break-system-packages dave-calculator
-```
 
 ## Reporting Issues
 

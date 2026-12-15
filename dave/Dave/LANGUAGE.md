@@ -70,7 +70,7 @@ astronomy, biology, data, visualization, and other scientific operations.
 Optional third-party packages are not installed during startup. If a feature's
 package is missing, call `science.scientific_package_status()` or use the
 calculator-specific package status functions to inspect availability. Install
-`dave[chemistry]` to enable Mendeleev-backed element-property features.
+`dave-calculator[chemistry]` to enable Mendeleev-backed element-property features.
 
 Use `dave program.el` to run a saved Elemental program or `dave calculator` to
 open the legacy interactive calculator. From the Elemental prompt, type `dave`

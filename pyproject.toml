@@ -3,7 +3,7 @@ requires = ["setuptools>=70.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "dave"
+name = "dave-calculator"
 version = "1.0.3"
 description = "Dave scientific command-line calculator"
 readme = "README.md"
@@ -51,7 +51,14 @@ Repository = "https://github.com/rachburgess/Dave.git"
 "Bug Tracker" = "https://github.com/rachburgess/Dave/issues"
 
 [project.scripts]
-dave = "Dave.Dave.elemental:main"
+dave = "dave.Dave.elemental:main"
+dave-package = "dave_package:main"
+
+[tool.setuptools]
+py-modules = ["dave_package"]
+
+[tool.setuptools.package-data]
+"dave.Dave" = ["LANGUAGE.md"]
 
 [tool.setuptools.packages.find]
-include = ["Dave*"]
+include = ["dave*"]

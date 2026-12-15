@@ -36555,6 +36555,7 @@ console = Console()
 # =========================================================
 
 language = "en"
+angle_mode = "rad"
 
 # =========================================================
 # HISTORY FILE
@@ -39693,7 +39694,7 @@ def _format_base_fraction(value, base, precision=12):
         integer = "".join(reversed(out))
     fraction = []
     for _ in range(precision):
-        fractional_units, digit = divmod(fractional_units, base ** (precision - len(fraction) - 1))
+        digit, fractional_units = divmod(fractional_units, base ** (precision - len(fraction) - 1))
         fraction.append(digits[digit])
     fractional_text = "".join(fraction).rstrip("0")
     return sign + integer + ("." + fractional_text if fractional_text else "")
