@@ -32,6 +32,12 @@ This guide starts from a computer or phone with no Python packages installed. Ke
 
 Copy the selected file to your device and run the matching instructions below from the folder containing it.
 
+## Install From Homebrew
+
+```sh
+brew tap rachburgess/dave && brew install dave
+```
+
 ## macOS
 
 1. Install Python 3.12 or newer from [python.org](https://www.python.org/downloads/). **Dave 1.0.3 supports Python 3.10 through 3.15, including Python 3.15.3. Optional scientific packages may have separate version limits.**
