@@ -37,6 +37,7 @@ Copy the selected file to your device and run the matching instructions below fr
 ```sh
 brew trust rachburgess/dave && brew install dave
 ```
+If it asks for your password, do not worry. This is just your computer asking for the password, not Dave. Just enter your computer password.
 
 ## macOS
 
