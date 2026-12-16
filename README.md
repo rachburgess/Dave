@@ -39,6 +39,13 @@ brew tap rachburgess/dave
 ```
 If it asks for your password, do not worry. This is just your computer asking for the password, not Dave. Just enter your computer password.
 
+
+## Install using uv
+
+```sh
+uv pip install dave
+```
+
 ## macOS
 
 1. Install Python 3.12 or newer from [python.org](https://www.python.org/downloads/). **Dave 1.0.3 supports Python 3.10 through 3.15, including Python 3.15.3. Optional scientific packages may have separate version limits.**
