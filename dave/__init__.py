@@ -18,7 +18,7 @@ import sys
 from . import dave_macos as _calculator
 from .dave_macos import *  # noqa: F401,F403
 
-VERSION = "1.0.3"
+VERSION = "1.0.4"
 
 
 def get_platform() -> str:

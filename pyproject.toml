@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dave-calculator"
-version = "1.0.3"
+version = "1.0.4"
 description = "Dave scientific command-line calculator"
 readme = "README.md"
 # author metadata removed
