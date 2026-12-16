@@ -35,7 +35,7 @@ Copy the selected file to your device and run the matching instructions below fr
 ## Install From Homebrew
 
 ```sh
-brew install Dave
+brew trust rachburgess/dave && brew install dave
 ```
 
 ## macOS
