@@ -46,6 +46,12 @@ If it asks for your password, do not worry. This is just your computer asking fo
 uv pip install dave
 ```
 
+## Install using Nix
+
+```sh
+nix profile install nixpkgs#dave
+```
+
 ## macOS
 
 1. Install Python 3.12 or newer from [python.org](https://www.python.org/downloads/). **Dave 1.0.3 supports Python 3.10 through 3.15, including Python 3.15.3. Optional scientific packages may have separate version limits.**
