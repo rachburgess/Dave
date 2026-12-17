@@ -112,18 +112,18 @@ simplified approximation. See the [National Weather Service heat-index
 equation](https://www.weather.gov/ctp/heat), [wind-chill formula](https://www.weather.gov/safety/cold-faqs), and [IPCC radiative-forcing
 formula](https://www.ipcc.ch/site/assets/uploads/2018/07/WGI_AR5.Chap_.8_SM.pdf).
 
-## Install the wheel from GitHub
+## Install from GitHub
 
-Dave 1.0.3 is distributed as a platform-independent wheel. Install it with:
+Dave 1.0.4 can be installed directly from the tagged source:
 
 ```sh
-python -m pip install https://raw.githubusercontent.com/rachburgess/Dave/main/dist/dave_calculator-1.0.3-py3-none-any.whl
+python -m pip install https://github.com/rachburgess/Dave/archive/refs/tags/v1.0.4.tar.gz
 ```
 
-The wheel supports Python 3.10 through 3.15. Python 3.15.2 dependency resolution
-was verified against current package releases; the wheel contains pure Python
-code and is compatible with Python 3.15.3. Optional scientific libraries may
-have their own version limits.
+The source package supports Python 3.10 through 3.15. Python 3.15.2 dependency
+resolution was verified against current package releases; Dave contains pure
+Python code and is compatible with Python 3.15.3. Optional scientific libraries
+may have their own version limits.
 
 **Core Dependencies:**
 - `requests`: Web data access
