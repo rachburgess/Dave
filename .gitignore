@@ -1,0 +1,20 @@
+
+# Python cache
+# OpenCode cache
+# Runtime state
+variables.pkl
+readline_history.txt
+# Python cache dirs
+__pycache__/
+*.py[cod]
+egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+.ruff_cache/
+# OpenCode cache
+.aider.chat.history.md
+.aider.input.history
+.aider.tags.cache.v4/
+
