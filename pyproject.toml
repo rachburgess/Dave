@@ -3,8 +3,8 @@ requires = ["setuptools>=70.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "dave-calculator"
-version = "1.0.4"
+name = "calculator-dave"
+version = "1.0.5"
 description = "Dave scientific command-line calculator"
 readme = "README.md"
 requires-python = ">=3.10"

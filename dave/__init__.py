@@ -15,10 +15,10 @@ from __future__ import annotations
 
 import sys
 
-from . import dave_macos as _calculator
-from .dave_macos import *  # noqa: F401,F403
+from . import dave as _calculator
+from .dave import *  # noqa: F401,F403
 
-VERSION = "1.0.4"
+VERSION = "1.0.5"
 
 
 def get_platform() -> str:

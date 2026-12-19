@@ -1,0 +1,3 @@
+X"X
+
+class Dave < Formula > /opt/homebrew/Library/Taps/rachborgess_homebrew/Dave/Formula/dave.rb && echo "Created dave.rb" && head -3 /opt/homebrew/Library/Taps/rachborgess_homebrew/Dave/Formula/dave.rb

@@ -10717,7 +10717,7 @@ def materials_composition_analysis(
     try:
 
         result["molecular_weight"] = (
-            chemical_molecular_weight(
+            molar_mass(
                 formula
             )
         )
@@ -10729,7 +10729,7 @@ def materials_composition_analysis(
     try:
 
         result["weight_percent"] = (
-            chemical_weight_percent(
+            percent_composition(
                 formula
             )
         )
@@ -13543,15 +13543,18 @@ def chemicals_gas_density(
     P in Pa
     """
 
-    from chemicals import rho_gas
+    from chemicals import MW
 
-    return rho_gas(
-        T=float(T),
-        P=float(P),
-        MW=chemicals_molecular_weight(
-            CASRN
-        )
-    )
+    temperature = float(T)
+    pressure = float(P)
+    if temperature <= 0:
+        raise ValueError("Temperature must be positive.")
+    if pressure < 0:
+        raise ValueError("Pressure must be non-negative.")
+
+    molecular_weight = float(MW(CASRN)) / 1000.0
+    gas_constant = 8.31446261815324
+    return pressure * molecular_weight / (gas_constant * temperature)
 
 
 # ==========================================================
@@ -38702,7 +38705,7 @@ def pressure(force_value, area):
     if area == 0:
         return "Division by zero"
 
-    return force_value / are
+    return force_value / area
 
 def work(force_value, distance):
     return force_value * distance
@@ -39470,16 +39473,81 @@ def parse_reaction(reaction):
 import sympy as sp
 
 def balance(reaction):
+    """Balance a chemical equation written as 'reactants -> products'."""
 
-    reactants,products = parse_reaction(
-        reaction
+    try:
+        reactants, products = parse_reaction(reaction)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(
+            "Reaction must be written as 'reactants -> products'."
+        ) from exc
+
+    reactants = [species.strip() for species in reactants if species.strip()]
+    products = [species.strip() for species in products if species.strip()]
+    if not reactants or not products:
+        raise ValueError(
+            "Reaction must include at least one reactant and one product."
+        )
+
+    compositions = []
+    elements = []
+    for formula in reactants + products:
+        composition = element_count(formula)
+        if not composition:
+            raise ValueError(f"Could not parse chemical formula: {formula!r}")
+        for element in composition:
+            if element not in periodic_table:
+                raise ValueError(
+                    f"Unknown element in formula {formula!r}: {element}"
+                )
+            if element not in elements:
+                elements.append(element)
+        compositions.append(composition)
+
+    matrix = sp.Matrix([
+        [
+            composition.get(element, 0)
+            * (1 if index < len(reactants) else -1)
+            for index, composition in enumerate(compositions)
+        ]
+        for element in elements
+    ])
+    nullspace = matrix.nullspace()
+    if not nullspace:
+        raise ValueError("Reaction cannot be balanced.")
+    if len(nullspace) != 1:
+        raise ValueError("Reaction has multiple independent balances.")
+
+    from math import gcd, lcm
+
+    vector = nullspace[0]
+    multiplier = 1
+    for value in vector:
+        multiplier = lcm(multiplier, int(sp.denom(value)))
+    coefficients = [int(value * multiplier) for value in vector]
+    if all(coefficient < 0 for coefficient in coefficients):
+        coefficients = [-coefficient for coefficient in coefficients]
+    if any(coefficient <= 0 for coefficient in coefficients):
+        raise ValueError(
+            "Reaction cannot be balanced with positive coefficients."
+        )
+
+    divisor = 0
+    for coefficient in coefficients:
+        divisor = gcd(divisor, coefficient)
+    coefficients = [coefficient // divisor for coefficient in coefficients]
+
+    def format_side(formulas, values):
+        return " + ".join(
+            formula if coefficient == 1 else f"{coefficient}{formula}"
+            for formula, coefficient in zip(formulas, values)
+        )
+
+    split = len(reactants)
+    return (
+        f"{format_side(reactants, coefficients[:split])} -> "
+        f"{format_side(products, coefficients[split:])}"
     )
-
-    # build atom matrix
-
-    # solve nullspace
-
-    # return balanced equation
 
 def moles_from_mass(mass, formula):
     return mass / molar_mass(formula)
@@ -40934,7 +41002,7 @@ languages = {
            "language_set": "Langue définie sur {name}.", "unsupported_language": "Langue non prise en charge. Utilisez en, es, ja, zh ou fr.",
            "no_history": "Aucun historique pour le moment."},
 }
-for _code, _translations in {'en': {'goodbye': 'Goodbye, and thank you for using Dave!', 'about_text': 'You are running Dave Version 1.0.8.', 'degree_enabled': 'Degree mode enabled', 'radian_enabled': 'Radian mode enabled', 'angle_degrees': 'Angle mode set to degrees.', 'angle_radians': 'Angle mode set to radians.', 'usage_abs': 'Usage: absolute value of <expression> (for example, absolute value of -5).', 'usage_abs_empty': 'Usage: absolute value of <expression>.', 'graph_error': 'Graph error', 'graph3d_error': '3D graph error', 'wikipedia_error': 'Wikipedia error', 'assignment_error': 'Assignment error', 'symbol_overwrite': 'Cannot overwrite symbolic variables x, y, or z', 'language_help': 'Choose the interface language with lang en, lang es, lang ja, lang zh, or lang fr. Command and scientific function names remain unchanged.'}, 'es': {'goodbye': '¡Adiós y gracias por usar Dave!', 'about_text': 'Estás usando Dave versión 1.0.8.', 'degree_enabled': 'Modo de grados activado', 'radian_enabled': 'Modo de radianes activado', 'angle_degrees': 'Modo angular establecido en grados.', 'angle_radians': 'Modo angular establecido en radianes.', 'usage_abs': 'Uso: absolute value of <expresión> (por ejemplo, absolute value of -5).', 'usage_abs_empty': 'Uso: absolute value of <expresión>.', 'graph_error': 'Error de gráfica', 'graph3d_error': 'Error de gráfica 3D', 'wikipedia_error': 'Error de Wikipedia', 'assignment_error': 'Error de asignación', 'symbol_overwrite': 'No se pueden sobrescribir las variables simbólicas x, y o z', 'language_help': 'Elige el idioma de la interfaz con lang en, lang es, lang ja, lang zh o lang fr. Los nombres de comandos y funciones científicas no cambian.'}, 'ja': {'goodbye': 'Daveをご利用いただき、ありがとうございました。', 'about_text': 'Dave バージョン1.0.8を実行中です。', 'degree_enabled': '度数法を有効にしました', 'radian_enabled': 'ラジアン法を有効にしました', 'angle_degrees': '角度モードを度数法に設定しました。', 'angle_radians': '角度モードをラジアン法に設定しました。', 'usage_abs': '使い方: absolute value of <式>（例: absolute value of -5）。', 'usage_abs_empty': '使い方: absolute value of <式>。', 'graph_error': 'グラフエラー', 'graph3d_error': '3Dグラフエラー', 'wikipedia_error': 'Wikipediaエラー', 'assignment_error': '代入エラー', 'symbol_overwrite': '記号変数 x、y、z は上書きできません', 'language_help': 'lang en、lang es、lang ja、lang zh、lang fr で表示言語を選択します。コマンド名と科学関数名は変更されません。'}, 'zh': {'goodbye': '再见，感谢使用 Dave！', 'about_text': '当前运行的是 Dave 1.0.8 版。', 'degree_enabled': '已启用角度制', 'radian_enabled': '已启用弧度制', 'angle_degrees': '角度模式已设为角度制。', 'angle_radians': '角度模式已设为弧度制。', 'usage_abs': '用法：absolute value of <表达式>（例如 absolute value of -5）。', 'usage_abs_empty': '用法：absolute value of <表达式>。', 'graph_error': '绘图错误', 'graph3d_error': '三维绘图错误', 'wikipedia_error': '维基百科错误', 'assignment_error': '赋值错误', 'symbol_overwrite': '不能覆盖符号变量 x、y 或 z', 'language_help': '使用 lang en、lang es、lang ja、lang zh 或 lang fr 选择界面语言。命令名和科学函数名保持不变。'}, 'fr': {'goodbye': 'Au revoir et merci d’utiliser Dave !', 'about_text': 'Dave version 1.0.8 est en cours d’exécution.', 'degree_enabled': 'Mode degrés activé', 'radian_enabled': 'Mode radians activé', 'angle_degrees': 'Mode angulaire réglé en degrés.', 'angle_radians': 'Mode angulaire réglé en radians.', 'usage_abs': 'Utilisation : absolute value of <expression> (par exemple, absolute value of -5).', 'usage_abs_empty': 'Utilisation : absolute value of <expression>.', 'graph_error': 'Erreur de graphique', 'graph3d_error': 'Erreur de graphique 3D', 'wikipedia_error': 'Erreur Wikipédia', 'assignment_error': 'Erreur d’affectation', 'symbol_overwrite': 'Impossible de remplacer les variables symboliques x, y ou z', 'language_help': 'Choisissez la langue de l’interface avec lang en, lang es, lang ja, lang zh ou lang fr. Les noms des commandes et fonctions scientifiques restent inchangés.'}}.items():
+for _code, _translations in {'en': {'goodbye': 'Goodbye, and thank you for using Dave!', 'about_text': 'You are running Dave Version 1.0.5.', 'degree_enabled': 'Degree mode enabled', 'radian_enabled': 'Radian mode enabled', 'angle_degrees': 'Angle mode set to degrees.', 'angle_radians': 'Angle mode set to radians.', 'usage_abs': 'Usage: absolute value of <expression> (for example, absolute value of -5).', 'usage_abs_empty': 'Usage: absolute value of <expression>.', 'graph_error': 'Graph error', 'graph3d_error': '3D graph error', 'wikipedia_error': 'Wikipedia error', 'assignment_error': 'Assignment error', 'symbol_overwrite': 'Cannot overwrite symbolic variables x, y, or z', 'language_help': 'Choose the interface language with lang en, lang es, lang ja, lang zh, or lang fr. Command and scientific function names remain unchanged.'}, 'es': {'goodbye': '¡Adiós y gracias por usar Dave!', 'about_text': 'Estás usando Dave versión 1.0.5.', 'degree_enabled': 'Modo de grados activado', 'radian_enabled': 'Modo de radianes activado', 'angle_degrees': 'Modo angular establecido en grados.', 'angle_radians': 'Modo angular establecido en radianes.', 'usage_abs': 'Uso: absolute value of <expresión> (por ejemplo, absolute value of -5).', 'usage_abs_empty': 'Uso: absolute value of <expresión>.', 'graph_error': 'Error de gráfica', 'graph3d_error': 'Error de gráfica 3D', 'wikipedia_error': 'Error de Wikipedia', 'assignment_error': 'Error de asignación', 'symbol_overwrite': 'No se pueden sobrescribir las variables simbólicas x, y o z', 'language_help': 'Elige el idioma de la interfaz con lang en, lang es, lang ja, lang zh o lang fr. Los nombres de comandos y funciones científicas no cambian.'}, 'ja': {'goodbye': 'Daveをご利用いただき、ありがとうございました。', 'about_text': 'Dave バージョン1.0.5を実行中です。', 'degree_enabled': '度数法を有効にしました', 'radian_enabled': 'ラジアン法を有効にしました', 'angle_degrees': '角度モードを度数法に設定しました。', 'angle_radians': '角度モードをラジアン法に設定しました。', 'usage_abs': '使い方: absolute value of <式>（例: absolute value of -5）。', 'usage_abs_empty': '使い方: absolute value of <式>。', 'graph_error': 'グラフエラー', 'graph3d_error': '3Dグラフエラー', 'wikipedia_error': 'Wikipediaエラー', 'assignment_error': '代入エラー', 'symbol_overwrite': '記号変数 x、y、z は上書きできません', 'language_help': 'lang en、lang es、lang ja、lang zh、lang fr で表示言語を選択します。コマンド名と科学関数名は変更されません。'}, 'zh': {'goodbye': '再见，感谢使用 Dave！', 'about_text': '当前运行的是 Dave 1.0.5 版。', 'degree_enabled': '已启用角度制', 'radian_enabled': '已启用弧度制', 'angle_degrees': '角度模式已设为角度制。', 'angle_radians': '角度模式已设为弧度制。', 'usage_abs': '用法：absolute value of <表达式>（例如 absolute value of -5）。', 'usage_abs_empty': '用法：absolute value of <表达式>。', 'graph_error': '绘图错误', 'graph3d_error': '三维绘图错误', 'wikipedia_error': '维基百科错误', 'assignment_error': '赋值错误', 'symbol_overwrite': '不能覆盖符号变量 x、y 或 z', 'language_help': '使用 lang en、lang es、lang ja、lang zh 或 lang fr 选择界面语言。命令名和科学函数名保持不变。'}, 'fr': {'goodbye': 'Au revoir et merci d’utiliser Dave !', 'about_text': 'Dave version 1.0.5 est en cours d’exécution.', 'degree_enabled': 'Mode degrés activé', 'radian_enabled': 'Mode radians activé', 'angle_degrees': 'Mode angulaire réglé en degrés.', 'angle_radians': 'Mode angulaire réglé en radians.', 'usage_abs': 'Utilisation : absolute value of <expression> (par exemple, absolute value of -5).', 'usage_abs_empty': 'Utilisation : absolute value of <expression>.', 'graph_error': 'Erreur de graphique', 'graph3d_error': 'Erreur de graphique 3D', 'wikipedia_error': 'Erreur Wikipédia', 'assignment_error': 'Erreur d’affectation', 'symbol_overwrite': 'Impossible de remplacer les variables symboliques x, y ou z', 'language_help': 'Choisissez la langue de l’interface avec lang en, lang es, lang ja, lang zh ou lang fr. Les noms des commandes et fonctions scientifiques restent inchangés.'}}.items():
     languages[_code].update(_translations)
 
 x, y, z = sp.symbols("x y z")
@@ -41870,11 +41938,11 @@ while True:
 
             xs = np.linspace(-10, 10, 1000)
 
-            ys = np.real(np.array(ys, dtype=np.complex128))
+            ys = np.real(np.array(f(xs), dtype=np.complex128))
 
             # Convert scalar output into array
-            if np.isscalar(ys):
-                ys = np.full_like(xs, ys, dtype=float)
+            if np.ndim(ys) == 0:
+                ys = np.full_like(xs, float(ys), dtype=float)
 
             plt.figure(figsize=(8,5))
 

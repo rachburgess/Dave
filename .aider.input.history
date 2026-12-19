@@ -1,0 +1,114 @@
+
+# 2026-10-17 16:54:45.656071
++y
+
+# 2026-10-17 16:54:49.571717
++d
+
+# 2026-10-17 16:54:58.263568
++/add
+
+# 2026-10-17 16:55:10.538493
++/add dave_macos.py dave_android.py
+
+# 2026-10-17 16:55:26.977276
++/add dave_windows.py dave_linux.py
+
+# 2026-10-17 17:00:20.172718
++When I run certain commands in the 4 fiels I added, it doesn't work. For example: Error: Sympify of expression 'could not parse 'SPY Stock PerformanceCurrent 
++Price: $763.251 Day: -8.54 (-1.11%)1 Week: -15.32 (-1.97%)1 Month: +2.54 
++(+0.33%)1 Year: +105.18 (+15.98%)5 Years: +353.72 (+86.37%)Max Time: +739.20 
++(+3073.13%)'' failed, because of exception being raised:
++SyntaxError: invalid syntax (<string>, line 1)
++
++This is only one of the many times it does this. Please fix this in all 4 files I gave you.
+
+# 2026-10-17 17:00:27.974599
++n
+
+# 2026-10-17 17:00:43.432312
++/drop dave_android.py dave_linux.py dave_windows.py
+
+# 2026-10-17 17:00:47.414109
++When I run certain commands in the 4 fiels I added, it doesn't work. For example: Error: Sympify of expression 'could not parse 'SPY Stock PerformanceCurrent 
++Price: $763.251 Day: -8.54 (-1.11%)1 Week: -15.32 (-1.97%)1 Month: +2.54 
++(+0.33%)1 Year: +105.18 (+15.98%)5 Years: +353.72 (+86.37%)Max Time: +739.20 
++(+3073.13%)'' failed, because of exception being raised:
++SyntaxError: invalid syntax (<string>, line 1)
++
++This is only one of the many times it does this. Please fix this in all 4 files I gave you.
+
+# 2026-10-17 17:00:53.180259
++y
+
+# 2026-10-17 17:13:10.188626
++When I run certain commands in the 4 fiels I added, it doesn't work. For example: Error: Sympify of expression 'could not parse 'SPY Stock PerformanceCurrent 
++Price: $763.251 Day: -8.54 (-1.11%)1 Week: -15.32 (-1.97%)1 Month: +2.54 
++(+0.33%)1 Year: +105.18 (+15.98%)5 Years: +353.72 (+86.37%)Max Time: +739.20 
++(+3073.13%)'' failed, because of exception being raised:
++SyntaxError: invalid syntax (<string>, line 1)
++
++This is only one of the many times it does this. Please fix this in all 4 files I gave you.
+
+# 2026-10-17 17:13:12.697187
++n
+
+# 2026-10-17 17:13:22.269035
++When I run certain commands in the 4 fiels I added, it doesn't work. For example: Error: Sympify of expression 'could not parse 'SPY Stock PerformanceCurrent 
++Price: $763.251 Day: -8.54 (-1.11%)1 Week: -15.32 (-1.97%)1 Month: +2.54 
++(+0.33%)1 Year: +105.18 (+15.98%)5 Years: +353.72 (+86.37%)Max Time: +739.20 
++(+3073.13%)'' failed, because of exception being raised:
++SyntaxError: invalid syntax (<string>, line 1)
++
++This is only one of the many times it does this. Please fix this in the file I gave you.
+
+# 2026-10-17 17:13:24.786774
++y
+
+# 2026-10-18 08:18:04.958967
++d
+
+# 2026-10-18 08:18:17.845323
++/add dave_macos.py
+
+# 2026-10-18 08:18:37.636420
++When I run certain commands in the 4 fiels I added, it doesn't work. For example: Error: Sympify of expression 'could not parse 'SPY Stock PerformanceCurrent 
++Price: $763.251 Day: -8.54 (-1.11%)1 Week: -15.32 (-1.97%)1 Month: +2.54 
++(+0.33%)1 Year: +105.18 (+15.98%)5 Years: +353.72 (+86.37%)Max Time: +739.20 
++(+3073.13%)'' failed, because of exception being raised:
++SyntaxError: invalid syntax (<string>, line 1)
++
++This is only one of the many times it does this. Please fix this in the file  I gave you.
+
+# 2026-10-18 08:20:14.631489
++d
+
+# 2026-10-18 08:20:22.833006
++/add dave_macos.py
+
+# 2026-10-18 08:20:32.595361
++When I run certain commands in the 4 fiels I added, it doesn't work. For example: Error: Sympify of expression 'could not parse 'SPY Stock PerformanceCurrent 
++Price: $763.251 Day: -8.54 (-1.11%)1 Week: -15.32 (-1.97%)1 Month: +2.54 
++(+0.33%)1 Year: +105.18 (+15.98%)5 Years: +353.72 (+86.37%)Max Time: +739.20 
++(+3073.13%)'' failed, because of exception being raised:
++SyntaxError: invalid syntax (<string>, line 1)
++
++This is only one of the many times it does this. Please fix this in the file  I gave you.
+
+# 2026-10-18 08:20:38.573588
++y
+
+# 2026-10-19 16:35:17.593713
++HI
+
+# 2026-10-19 16:35:56.646237
++n
+
+# 2026-10-19 16:36:24.952123
++Please look at the Dave github page, and update the wheel there ot match the current dave_m
+
+# 2026-10-19 16:36:48.108442
++Please look at the Dave github page, and update the wheel there ot match the current dave_macos.py file, and make it compatible with the latest version of python.
+
+# 2026-10-19 16:36:51.426498
++y

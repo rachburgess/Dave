@@ -5,7 +5,7 @@ Dave is a command-line calculator with standard and scientific math, symbolic al
 ## Install from PyPI
 
 ```sh
-python3 -m pip install dave-calculator
+python3 -m pip install calculator-dave
 ```
 
 The installed package is imported as `dave`:
@@ -43,7 +43,7 @@ If it asks for your password, do not worry. This is just your computer asking fo
 ## Install using uv
 
 ```sh
-uv pip install dave
+uv pip install calculator-dave
 ```
 
 ## Install using Nix
@@ -54,7 +54,7 @@ nix profile install nixpkgs#dave
 
 ## macOS
 
-1. Install Python 3.12 or newer from [python.org](https://www.python.org/downloads/). **Dave 1.0.3 supports Python 3.10 through 3.15, including Python 3.15.3. Optional scientific packages may have separate version limits.**
+1. Install Python 3.12 or newer from [python.org](https://www.python.org/downloads/). **Dave 1.0.5 supports Python 3.10 through 3.15, including Python 3.15.3. Optional scientific packages may have separate version limits.**
 2. Open Terminal and move to the folder containing `dave_macos.py`.
 3. Run Dave. On first launch, it installs any missing core dependencies; optional science packages are installed when needed:
    ```sh
@@ -81,7 +81,7 @@ pip install -r requirements.txt
 
 ### Notes on Package Compatibility
 
-The Dave 1.0.3 wheel and core requirements support Python 3.10 through 3.15,
+The Dave 1.0.5 wheel and core requirements support Python 3.10 through 3.15,
 including Python 3.15.3. Mendeleev-backed element data is available through the
 optional `chemistry` extra on Python 3.11 through 3.15. Other scientific packages
 are optional and have their own Python and platform support ranges.
@@ -114,10 +114,10 @@ formula](https://www.ipcc.ch/site/assets/uploads/2018/07/WGI_AR5.Chap_.8_SM.pdf)
 
 ## Install from GitHub
 
-Dave 1.0.4 can be installed directly from the tagged source:
+Dave 1.0.5 can be installed directly from the tagged source:
 
 ```sh
-python -m pip install https://github.com/rachburgess/Dave/archive/refs/tags/v1.0.4.tar.gz
+python -m pip install https://github.com/rachburgess/Dave/archive/refs/tags/v1.0.5.tar.gz
 ```
 
 The source package supports Python 3.10 through 3.15. Python 3.15.2 dependency
@@ -141,7 +141,7 @@ Plotting is optional. Dave starts without Matplotlib; install it with
 your Python version must be available for plotting to work.
 
 **Optional Chemistry Dependency:**
-- `mendeleev`: Element properties and chemical data; install with `pip install 'dave-calculator[chemistry]'`
+- `mendeleev`: Element properties and chemical data; install with `pip install 'calculator-dave[chemistry]'`
 
 **Astronomy:**
 - `astropy`, `skyfield`, `APLpy`, `astroML`, `astroplan`, `astropy_healpix`, `astropy_iers_data`, `astroquery`, `jplephem`, `poliastro`, `pyerfa`, `pyvo`, `reproject`, `sunpy`
@@ -197,7 +197,7 @@ because each project sets its own Python and platform support range.
 
 ## Windows
 
-1. Install Python 3.12 or newer from [python.org](https://www.python.org/downloads/). **Dave 1.0.3 supports Python 3.10 through 3.15, including Python 3.15.3. Optional scientific packages may have separate version limits.**
+1. Install Python 3.12 or newer from [python.org](https://www.python.org/downloads/). **Dave 1.0.5 supports Python 3.10 through 3.15, including Python 3.15.3. Optional scientific packages may have separate version limits.**
 2. Open Command Prompt or PowerShell and move to the folder containing `dave_windows.py`.
 3. Run Dave. On first launch, it installs any missing core dependencies; optional science packages are installed when needed:
    ```powershell
@@ -261,7 +261,7 @@ If you encounter errors during installation:
 
 1. **Update pip**: `python -m pip install --upgrade pip`
 2. **Install in correct order**: Install core packages first (numpy, matplotlib), then scientific libraries (scipy, sympy), then optional advanced packages
-3. **Python version check**: The Dave 1.0.3 wheel and core requirements support Python 3.10 through 3.15.3. Check optional package compatibility individually; specialized libraries may have narrower ranges.
+3. **Python version check**: The Dave 1.0.5 wheel and core requirements support Python 3.10 through 3.15.3. Check optional package compatibility individually; specialized libraries may have narrower ranges.
 
 ## Features Overview
 
@@ -326,7 +326,7 @@ regressions, and distribution functions require SciPy.
 Elemental is Dave's scientific scripting language for `.el` programs. Its
 indentation-based syntax is familiar, but Elemental is its own language rather
 than a promise of Python compatibility. Install Dave with `python3 -m pip
-install dave-calculator`, then type `dave` to start the Elemental prompt. Run a saved program
+install calculator-dave`, then type `dave` to start the Elemental prompt. Run a saved program
 with `dave program.el`; use `dave calculator` to open the full scientific
 calculator interface.
 
@@ -362,7 +362,7 @@ The legacy scientific calculator UI remains available as `dave calculator` or
 by typing `dave` at the Elemental prompt.
 Optional scientific libraries are not installed at startup; a feature reports
 an import error if its required package is unavailable. Install the optional
-chemistry dependency with `python3 -m pip install 'dave-calculator[chemistry]'`
+chemistry dependency with `python3 -m pip install 'calculator-dave[chemistry]'`
 to enable Mendeleev-backed element properties on Python 3.11 through 3.15.
 
 Elemental is still evolving. In particular, `async for`,
