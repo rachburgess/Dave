@@ -41846,308 +41846,1075 @@ def _expression_command_selftest():
 
 
 # =========================================================
+
+# ==========================================================
+# STATISTICS — DESCRIPTIVE STATISTICS AND REGRESSION
+# ==========================================================
+# STATISTICS — DESCRIPTIVE STATISTICS AND REGRESSION
+# ==========================================================
+
+def mean(values):
+    """Calculate the arithmetic mean of a list of numbers."""
+    values = [float(v) for v in values]
+    if not values:
+        raise ValueError("mean requires at least one value")
+    return sum(values) / len(values)
+
+def median(values):
+    """Calculate the median of a list of numbers."""
+    values = sorted([float(v) for v in values])
+    n = len(values)
+    if n == 0:
+        raise ValueError("median requires at least one value")
+    if n % 2 == 1:
+        return values[n // 2]
+    return (values[n // 2 - 1] + values[n // 2]) / 2.0
+
+def variance(values, sample=True):
+    """Calculate variance of a list of numbers."""
+    values = [float(v) for v in values]
+    n = len(values)
+    if n < 2:
+        raise ValueError("variance requires at least two values")
+    m = sum(values) / len(values)
+    if sample:
+        return sum((v - m) ** 2 for v in values) / (n - 1)
+    return sum((v - m) ** 2 for v in values) / n
+
+def standard_deviation(values, sample=True):
+    """Calculate standard deviation."""
+    return variance(values, sample=sample) ** 0.5
+
+def regression(x_values, y_values):
+    """Simple linear regression: y = slope * x + intercept."""
+    n = len(x_values)
+    if n != len(y_values):
+        raise ValueError("x and y must have the same length")
+    if n < 2:
+        raise ValueError("regression requires at least two points")
+    x = [float(v) for v in x_values]
+    y = [float(v) for v in y_values]
+    sum_x = sum(x)
+    sum_y = sum(y)
+    sum_xy = sum(a * b for a, b in zip(x, y))
+    sum_x2 = sum(v ** 2 for v in x)
+    denominator = n * sum_x2 - sum_x ** 2
+    if denominator == 0:
+        raise ValueError("cannot compute regression: denominator is zero")
+    slope = (n * sum_xy - sum_x * sum_y) / denominator
+    intercept = (sum_y - slope * sum_x) / n
+    return slope, intercept
+
+def r_squared(x_values, y_values):
+    """Coefficient of determination for linear regression."""
+    slope, intercept = regression(x_values, y_values)
+    y_mean = mean(y_values)
+    y_pred = [slope * x + intercept for x in x_values]
+    ss_res = sum((y - yp) ** 2 for y, yp in zip(y_values, y_pred))
+    ss_tot = sum((y - y_mean) ** 2 for y in y_values)
+    if ss_tot == 0:
+        return 1.0
+    return 1 - (ss_res / ss_tot)
+# ==========================================================
+# MATRIX OPERATIONS — Basic Matrix Math
+# ==========================================================
+
+def matrix_multiply(A, B):
+    """Multiply two matrices A and B."""
+    a_rows = len(A)
+    a_cols = len(A[0]) if a_rows > 0 else 0
+    b_rows = len(B)
+    b_cols = len(B[0]) if b_rows > 0 else 0
+    if a_cols != b_rows:
+        raise ValueError("cannot multiply: A has %d cols, B has %d rows" % (a_cols, b_rows))
+    result = [[0.0 for _ in range(b_cols)] for _ in range(a_rows)]
+    for i in range(a_rows):
+        for j in range(b_cols):
+            for k in range(a_cols):
+                result[i][j] += A[i][k] * B[k][j]
+    return result
+
+def matrix_transpose(M):
+    """ transpose a matrix."""
+    if not M:
+        return []
+    return [[M[j][i] for j in range(len(M))] for i in range(len(M[0]))]
+
+def matrix_determinant_2x2(M):
+    """Determinant of a 2x2 matrix."""
+    if len(M) != 2 or len(M[0]) != 2 or len(M[1]) != 2:
+        raise ValueError("matrix must be 2x2")
+    return M[0][0] * M[1][1] - M[0][1] * M[1][0]
+
+def matrix_inverse_2x2(M):
+    """Inverse of a 2x2 matrix."""
+    det = matrix_determinant_2x2(M)
+    if det == 0:
+        raise ValueError("matrix is singular")
+    return [[M[1][1] / det, -M[0][1] / det], [-M[1][0] / det, M[0][0] / det]]
+
+def eigenvalues_2x2(M):
+    """Eigenvalues of a 2x2 matrix."""
+    if len(M) != 2 or len(M[0]) != 2:
+        raise ValueError("matrix must be 2x2")
+    a, b = M[0][0], M[0][1]
+    c, d = M[1][0], M[1][1]
+    trace = a + d
+    determinant = a * d - b * c
+    disc = (trace ** 2) - 4 * determinant
+    import math
+    if disc < 0:
+        import cmath
+        sqrt_disc = cmath.sqrt(disc)
+        return ((trace + sqrt_disc) / 2, (trace - sqrt_disc) / 2)
+    sqrt_disc = disc ** 0.5
+    return ((trace + sqrt_disc) / 2, (trace - sqrt_disc) / 2)
+# ==========================================================
+# EXPANDED WEATHER INDICES AND CLIMATE DATA
+# ==========================================================
+
+def vapor_pressure_deficit(temperature_c, relative_humidity):
+    """Vapor pressure deficit (VPD) in kPa."""
+    temperature_c = float(temperature_c)
+    relative_humidity = float(relative_humidity)
+    from dave.dave import saturation_vapor_pressure_kpa
+    sat_vp = saturation_vapor_pressure_kpa(temperature_c)
+    actual_vp = sat_vp * (relative_humidity / 100.0)
+    return sat_vp - actual_vp
+
+def heat_index_fahrenheit(temp_f, humidity):
+    """Heat index in Fahrenheit using Rothfusz regression."""
+    temp_f = float(temp_f)
+    humidity = float(humidity)
+    hi = -42.379 + 2.04901523 * temp_f + 10.14333127 * humidity
+    hi -= 0.22475541 * temp_f * humidity - 0.00683783 * temp_f**2
+    hi -= 0.05481717 * humidity**2 + 0.00122874 * temp_f**2 * humidity
+    hi += 0.00085282 * temp_f * humidity**2 - 0.00000199 * temp_f**3 * humidity
+    return round(hi, 1)
+
+def wind_chill_fahrenheit(temp_f, wind_mph):
+    """Wind chill in Fahrenheit."""
+    temp_f = float(temp_f)
+    wind_mph = float(wind_mph)
+    if temp_f > 50 or wind_mph < 3:
+        return temp_f
+    wind_chill = 35.74 + 0.6215 * temp_f - 35.75 * (wind_mph ** 0.16)
+    wind_chill += 0.4275 * temp_f * (wind_mph ** 0.16)
+    return round(wind_chill, 1)
+
+def precipitation_classification(intensity_mm_h):
+    """Classify precipitation intensity."""
+    intensity = float(intensity_mm_h)
+    if intensity < 2.5:
+        return "light"
+    if intensity < 10.0:
+        return "moderate"
+    if intensity < 50.0:
+        return "heavy"
+    return "very heavy"
+
+def degree_days_c(temperature_c, base_c=18.0):
+    """Calculate heating or cooling degree days."""
+    temp = float(temperature_c)
+    base = float(base_c)
+    if temp > base:
+        return -(temp - base)
+    return base - temp
+
+def albedo(reflectance_direct, reflectance_diffuse, solar_zenith):
+    """Planetary albedo calculation."""
+    import math
+    zenith = math.radians(float(solar_zenith))
+    cos_zenith = math.cos(zenith)
+    albedo_val = (reflectance_direct + reflectance_diffuse * cos_zenith) / (1 + cos_zenith)
+    return max(0.0, min(1.0, albedo_val))
+# ==========================================================
+# BIOPYTHON INTEGRATIONS
+# ==========================================================
+
+def dna_to_rna(dna_sequence):
+    """Translate DNA sequence to RNA."""
+    dna_sequence = str(dna_sequence).upper()
+    transcription_table = {"T": "U", "A": "A", "C": "C", "G": "G"}
+    return "".join(transcription_table.get(base, base) for base in dna_sequence)
+
+def rna_to_protein(rna_sequence):
+    """Translate RNA sequence to protein."""
+    rna_sequence = str(rna_sequence).upper()
+    codon_table = {
+        "UUU": "F", "UUC": "F", "UUA": "L", "UUG": "L",
+        "UCU": "S", "UCC": "S", "UCA": "S", "UCG": "S",
+        "UAU": "Y", "UAC": "Y", "UAA": "*", "UAG": "*",
+        "UGU": "C", "UGC": "C", "UGA": "*", "UGG": "W",
+        "CUU": "L", "CUC": "L", "CUA": "L", "CUG": "L",
+        "CCU": "P", "CCC": "P", "CCA": "P", "CCG": "P",
+        "CAU": "H", "CAC": "H", "CAA": "Q", "CAG": "Q",
+        "AUU": "I", "AUC": "I", "AUA": "I", "AUG": "M",
+        "ACU": "T", "ACC": "T", "ACA": "T", "ACG": "T",
+        "GUU": "V", "GUC": "V", "GUA": "V", "GUG": "V",
+        "GCU": "A", "GCC": "A", "GCA": "A", "GCG": "A",
+        "GGU": "G", "GGC": "G", "GGA": "G", "GGG": "G",
+    }
+    protein = ""
+    for i in range(0, len(rna_sequence) - 2, 3):
+        codon = rna_sequence[i:i+3]
+        amino_acid = codon_table.get(codon, "X")
+        if amino_acid == "*":
+            break
+        protein += amino_acid
+    return protein
+
+def codon_frequency(dna_sequence, target_aa):
+    """Calculate codon frequency for a target amino acid."""
+    dna_sequence = str(dna_sequence).upper()
+    codons_by_aa = {
+        "F": ["TTT", "TTC"], "L": ["TTT", "TTC", "TTA", "TTG", "TCT", "TCC", "TCA", "TCG"],
+        "S": ["TCT", "TCC", "TCA", "TCG", "AGT", "AGC"], "Y": ["TAT", "TAC"],
+        "C": ["TGT", "TGC"], "W": ["TGG"], "P": ["CCT", "CCC", "CCA", "CCG"],
+        "H": ["CAT", "CAC"], "Q": ["CAA", "CAG"], "I": ["ATT", "ATC", "ATA"],
+        "M": ["ATG"], "T": ["ACT", "ACC", "ACA", "ACG"],
+        "N": ["AAT", "AAC"], "K": ["AAA", "AAG"],
+        "R": ["CGT", "CGC", "CGA", "CGG", "AGA", "AGG"],
+        "V": ["GTT", "GTC", "GTA", "GTG"], "A": ["GCT", "GCC", "GCA", "GCG"],
+        "G": ["GGT", "GGC", "GGA", "GGG"], "E": ["GAA", "GAG"],
+        "D": ["GAT", "GAC"], "N": ["AAT", "AAC"], "Q": ["CAA", "CAG"],
+        "K": ["AAA", "AAG"], "M": ["ATG"],
+    }
+    dna_sequence = str(dna_sequence).upper()
+    count = 0
+    for codon in codons_by_aa.get(target_aa, []):
+        if codon in dna_sequence:
+            count += dna_sequence.count(codon)
+    return count
+# ==========================================================
+# MOLECULAR DATA
+# ==========================================================
+
+def molecular_weight(formula):
+    """Calculate approximate molecular weight from chemical formula."""
+    import re
+    formula = str(formula)
+    atomic_weights = {
+        "H": 1.008, "He": 4.003, "Li": 6.94, "Be": 9.012,
+        "B": 10.81, "C": 12.011, "N": 14.007, "O": 15.999,
+        "F": 18.998, "Ne": 20.180, "Na": 22.990, "Mg": 24.305,
+        "Al": 26.982, "Si": 28.085, "P": 30.974, "S": 32.06,
+        "Cl": 35.45, "Ar": 39.948, "K": 39.098, "Ca": 40.078,
+        "Fe": 55.845, "Cu": 63.546, "Zn": 65.38, "Ag": 107.87,
+        "Au": 196.97, "I": 126.90,
+    }
+    elements = re.findall(r"([A-Z][a-z]?)(\d*)", formula)
+    total_weight = 0.0
+    for element, count_str in elements:
+        count = int(count_str) if count_str else 1
+        if element in atomic_weights:
+            total_weight += atomic_weights[element] * count
+        else:
+            raise ValueError("unknown element: %s" % element)
+    return round(total_weight, 3)
+
+def element_count(formula):
+    """Count atoms of each element in a chemical formula."""
+    import re
+    formula = str(formula)
+    elements = re.findall(r"([A-Z][a-z]?)(\d*)", formula)
+    counts = {}
+    for element, count_str in elements:
+        count = int(count_str) if count_str else 1
+        counts[element] = counts.get(element, 0) + count
+    return counts
+# ==========================================================
+# THERMODYNAMICS
+# ==========================================================
+
+def gibbs_free_enthalpy(enthalpy_kj, entropy_jk, temperature_k):
+    """Calculate Gibbs free energy: G = H - TS."""
+    h = float(enthalpy_kj)
+    s = float(entropy_jk) / 1000.0  # convert J to kJ
+    t = float(temperature_k)
+    return round(h - (s * t), 3)
+
+def entropy_change(delta_q_j, temperature_k):
+    """Calculate entropy change: DeltaS = Q/T."""
+    q = float(delta_q_j)
+    t = float(temperature_k)
+    if t <= 0:
+        raise ValueError("temperature must be positive")
+    return round(q / t, 2)
+
+def enthalpy_change(delta_q_p_j, pressure_kpa=101.325):
+    """Calculate enthalpy change at constant pressure."""
+    return float(delta_q_p_j)
+
+def cooling_time(initial_temp_c, final_temp_c, ambient_temp_c, k=0.01):
+    """Newton's law of cooling."""
+    import math
+    ti = float(initial_temp_c)
+    tf = float(final_temp_c)
+    ta = float(ambient_temp_c)
+    if ti <= ta or tf <= ta:
+        raise ValueError("temperatures must be above ambient")
+    return round((1.0 / k) * math.log((ti - ta) / (tf - ta)), 2)
+# ==========================================================
+# KINETICS — Reaction Rates
+# ==========================================================
+
+def half_life_zero_order(initial_concentration, rate_constant):
+    """Half-life for zero-order reaction."""
+    c0 = float(initial_concentration)
+    k = float(rate_constant)
+    if k <= 0 or c0 <= 0:
+        raise ValueError("concentrations and rate constant must be positive")
+    return round(c0 / (2 * k), 3)
+
+def half_life_first_order(rate_constant):
+    """Half-life for first-order reaction: t1/2 = ln(2) / k."""
+    import math
+    k = float(rate_constant)
+    if k <= 0:
+        raise ValueError("rate constant must be positive")
+    return round(math.log(2) / k, 3)
+
+def activation_energy(arrhenius_plot_data):
+    """Estimate activation energy from Arrhenius plot data."""
+    import math
+    if len(arrhenius_plot_data) < 2:
+        raise ValueError("need at least two data points")
+    Rs = 8.314  # gas constant J/(mol·K)
+    T1, k1 = arrhenius_plot_data[0]
+    T2, k2 = arrhenius_plot_data[1]
+    if T1 <= 0 or T2 <= 0 or k1 <= 0 or k2 <= 0:
+        raise ValueError("temperatures and rate constants must be positive")
+    ln_k1 = math.log(k1)
+    ln_k2 = math.log(k2)
+    inv_T1 = 1.0 / T1
+    inv_T2 = 1.0 / T2
+    slope = (ln_k2 - ln_k1) / (inv_T2 - inv_T1)
+    ea_jmol = -Rs * slope
+    ea_kjmol = ea_jmol / 1000
+    return round(ea_kjmol, 2)
+# ==========================================================
+# UTILITY FUNCTIONS
+# ==========================================================
+
+def moving_average(values, window_size):
+    """Calculate moving average over a sliding window."""
+    values = [float(v) for v in values]
+    if window_size < 1 or window_size > len(values):
+        raise ValueError("window_size must be >= 1 and <= len(values)")
+    result = []
+    for i in range(len(values) - window_size + 1):
+        window = values[i:i + window_size]
+        result.append(sum(window) / window_size)
+    return result
+
+def geometric_mean(values):
+    """Geometric mean of a list of numbers."""
+    values = [float(v) for v in values]
+    if not values:
+        raise ValueError("geometric_mean requires at least one value")
+    if any(v <= 0 for v in values):
+        raise ValueError("all values must be positive for geometric mean")
+    product = 1.0
+    for v in values:
+        product *= v
+    return round(product ** (1.0 / len(values)), 10)
+
+def harmonic_mean(values):
+    """Harmonic mean of a list of numbers."""
+    values = [float(v) for v in values]
+    if not values:
+        raise ValueError("harmonic_mean requires at least one value")
+    if any(v == 0 for v in values):
+        raise ValueError("no value can be zero for harmonic mean")
+    n = len(values)
+    return round(n / sum(1.0 / v for v in values), 10)
+# ==========================================================
+
+def mean(values):
+    """Calculate the arithmetic mean of a list of numbers."""
+    values = [float(v) for v in values]
+    if not values:
+        raise ValueError("mean requires at least one value")
+    return sum(values) / len(values)
+
+def median(values):
+    """Calculate the median of a list of numbers."""
+    values = sorted([float(v) for v in values])
+    n = len(values)
+    if n == 0:
+        raise ValueError("median requires at least one value")
+    if n % 2 == 1:
+        return values[n // 2]
+    return (values[n // 2 - 1] + values[n // 2]) / 2.0
+
+def variance(values, sample=True):
+    """Calculate variance of a list of numbers."""
+    values = [float(v) for v in values]
+    n = len(values)
+    if n < 2:
+        raise ValueError("variance requires at least two values")
+    m = mean(values)
+    if sample:
+        return sum((v - m) ** 2 for v in values) / (n - 1)
+    return sum((v - m) ** 2 for v in values) / n
+
+def standard_deviation(values, sample=True):
+    """Calculate standard deviation."""
+    return variance(values, sample=sample) ** 0.5
+
+def regression(x_values, y_values):
+    """Simple linear regression: y = slope * x + intercept."""
+    n = len(x_values)
+    if n != len(y_values):
+        raise ValueError("x and y must have the same length")
+    if n < 2:
+        raise ValueError("regression requires at least two points")
+    x = [float(v) for v in x_values]
+    y = [float(v) for v in y_values]
+    sum_x = sum(x)
+    sum_y = sum(y)
+    sum_xy = sum(a * b for a, b in zip(x, y))
+    sum_x2 = sum(v ** 2 for v in x)
+    denominator = n * sum_x2 - sum_x ** 2
+    if denominator == 0:
+        raise ValueError("cannot compute regression: denominator is zero")
+    slope = (n * sum_xy - sum_x * sum_y) / denominator
+    intercept = (sum_y - slope * sum_x) / n
+    return slope, intercept
+
+def r_squared(x_values, y_values):
+    """Coefficient of determination for linear regression."""
+    slope, intercept = regression(x_values, y_values)
+    y_mean = mean(y_values)
+    y_pred = [slope * x + intercept for x in x_values]
+    ss_res = sum((y - yp) ** 2 for y, yp in zip(y_values, y_pred))
+    ss_tot = sum((y - y_mean) ** 2 for y in y_values)
+    if ss_tot == 0:
+        return 1.0
+    return 1 - (ss_res / ss_tot)
+
+# ==========================================================
+# MATRIX OPERATIONS — Basic Matrix Math
+# ==========================================================
+
+def matrix_multiply(A, B):
+    """Multiply two matrices A and B."""
+    a_rows = len(A)
+    a_cols = len(A[0]) if a_rows > 0 else 0
+    b_rows = len(B)
+    b_cols = len(B[0]) if b_rows > 0 else 0
+    if a_cols != b_rows:
+        raise ValueError("cannot multiply: A has %d cols, B has %d rows" % (a_cols, b_rows))
+    result = [[0.0 for _ in range(b_cols)] for _ in range(a_rows)]
+    for i in range(a_rows):
+        for j in range(b_cols):
+            for k in range(a_cols):
+                result[i][j] += A[i][k] * B[k][j]
+    return result
+
+def matrix_transpose(M):
+    """ transpose a matrix."""
+    if not M:
+        return []
+    return [[M[j][i] for j in range(len(M))] for i in range(len(M[0]))]
+
+def matrix_determinant_2x2(M):
+    """Determinant of a 2x2 matrix."""
+    if len(M) != 2 or len(M[0]) != 2 or len(M[1]) != 2:
+        raise ValueError("matrix must be 2x2")
+    return M[0][0] * M[1][1] - M[0][1] * M[1][0]
+
+def matrix_inverse_2x2(M):
+    """Inverse of a 2x2 matrix."""
+    det = matrix_determinant_2x2(M)
+    if det == 0:
+        raise ValueError("matrix is singular")
+    return [[M[1][1] / det, -M[0][1] / det], [-M[1][0] / det, M[0][0] / det]]
+
+def eigenvalues_2x2(M):
+    """Eigenvalues of a 2x2 matrix."""
+    if len(M) != 2 or len(M[0]) != 2:
+        raise ValueError("matrix must be 2x2")
+    a, b = M[0][0], M[0][1]
+    c, d = M[1][0], M[1][1]
+    import math
+    trace = a + d
+    determinant = a * d - b * c
+    disc = (trace ** 2) - 4 * determinant
+    if disc < 0:
+        import cmath
+        sqrt_disc = cmath.sqrt(disc)
+        return ((trace + sqrt_disc) / 2, (trace - sqrt_disc) / 2)
+    sqrt_disc = disc ** 0.5
+    return ((trace + sqrt_disc) / 2, (trace - sqrt_disc) / 2)
+
+# ==========================================================
+# EXPANDED WEATHER INDICES AND CLIMATE DATA
+# ==========================================================
+
+def vapor_pressure_deficit(temperature_c, relative_humidity):
+    """Vapor pressure deficit (VPD) in kPa."""
+    temperature_c = float(temperature_c)
+    relative_humidity = float(relative_humidity)
+    from dave.dave import saturation_vapor_pressure_kpa
+    sat_vp = saturation_vapor_pressure_kpa(temperature_c)
+    actual_vp = sat_vp * (relative_humidity / 100.0)
+    return sat_vp - actual_vp
+
+def heat_index_fahrenheit(temp_f, humidity):
+    """Heat index in Fahrenheit using Rothfusz regression."""
+    temp_f = float(temp_f)
+    humidity = float(humidity)
+    hi = -42.379 + 2.04901523 * temp_f + 10.14333127 * humidity - 0.22475541 * temp_f * humidity - 0.00683783 * temp_f**2 - 0.05481717 * humidity**2 + 0.00122874 * temp_f**2 * humidity + 0.00085282 * temp_f * humidity**2 - 0.00000199 * temp_f**3 * humidity
+    return round(hi, 1)
+
+def wind_chill_fahrenheit(temp_f, wind_mph):
+    """Wind chill in Fahrenheit."""
+    temp_f = float(temp_f)
+    wind_mph = float(wind_mph)
+    if temp_f > 50 or wind_mph < 3:
+        return temp_f
+    wind_chill = 35.74 + 0.6215 * temp_f - 35.75 * (wind_mph ** 0.16) + 0.4275 * temp_f * (wind_mph ** 0.16)
+    return round(wind_chill, 1)
+
+def precipitation_classification(intensity_mm_h):
+    """Classify precipitation intensity."""
+    intensity = float(intensity_mm_h)
+    if intensity < 2.5:
+        return "light"
+    if intensity < 10.0:
+        return "moderate"
+    if intensity < 50.0:
+        return "heavy"
+    return "very heavy"
+
+def degree_days_c(temperature_c, base_c=18.0):
+    """Calculate heating or cooling degree days."""
+    temp = float(temperature_c)
+    base = float(base_c)
+    if temp > base:
+        return -(temp - base)
+    return base - temp
+
+def albedo(reflectance_direct, reflectance_diffuse, solar_zenith):
+    """Planetary albedo calculation."""
+    import math
+    zenith = math.radians(float(solar_zenith))
+    cos_zenith = math.cos(zenith)
+    albedo_val = (reflectance_direct + reflectance_diffuse * cos_zenith) / (1 + cos_zenith)
+    return max(0.0, min(1.0, albedo_val))
+
+# ==========================================================
+# BIOPYTHON INTEGRATIONS — Extended
+# ==========================================================
+
+def dna_to_rna(dna_sequence):
+    """Translate DNA sequence to RNA."""
+    dna_sequence = str(dna_sequence).upper()
+    transcription_table = {"T": "U", "A": "A", "C": "C", "G": "G"}
+    return "".join(transcription_table.get(base, base) for base in dna_sequence)
+
+def rna_to_protein(rna_sequence):
+    """Translate RNA sequence to protein."""
+    rna_sequence = str(rna_sequence).upper()
+    codon_table = {
+        'UUU': 'F', 'UUC': 'F', 'UUA': 'L', 'UUG': 'L',
+        'UCU': 'S', 'UCC': 'S', 'UCA': 'S', 'UCG': 'S',
+        'UAU': 'Y', 'UAC': 'Y', 'UAA': '*', 'UAG': '*',
+        'UGU': 'C', 'UGC': 'C', 'UGA': '*', 'UGG': 'W',
+        'CUU': 'L', 'CUC': 'L', 'CUA': 'L', 'CUG': 'L',
+        'CCU': 'P', 'CCC': 'P', 'CCA': 'P', 'CCG': 'P',
+        'CAU': 'H', 'CAC': 'H', 'CAA': 'Q', 'CAG': 'Q',
+        'AUU': 'I', 'AUC': 'I', 'AUA': 'I', 'AUG': 'M',
+        'ACU': 'T', 'ACC': 'T', 'ACA': 'T', 'ACG': 'T',
+        'GUU': 'V', 'GUC': 'V', 'GUA': 'V', 'GUG': 'V',
+        'GCU': 'A', 'GCC': 'A', 'GCA': 'A', 'GCG': 'A',
+        'GGU': 'G', 'GGC': 'G', 'GGA': 'G', 'GGG': 'G',
+    }
+    protein = ""
+    for i in range(0, len(rna_sequence) - 2, 3):
+        codon = rna_sequence[i:i+3]
+        amino_acid = codon_table.get(codon, 'X')
+        if amino_acid == '*':
+            break
+        protein += amino_acid
+    return protein
+
+def codon_frequency(dna_sequence, target_aa):
+    """Calculate codon frequency for a target amino acid."""
+    dna_sequence = str(dna_sequence).upper()
+    codons_by_aa = {
+        'F': ['TTT', 'TTC'], 'L': ['TTT', 'TTC', 'TTA', 'TTG', 'TCT', 'TCC', 'TCA', 'TCG'],
+        'S': ['TCT', 'TCC', 'TCA', 'TCG', 'AGT', 'AGC'], 'Y': ['TAT', 'TAC'],
+        'C': ['TGT', 'TGC'], 'W': ['TGG'], 'P': ['CCT', 'CCC', 'CCA', 'CCG'],
+        'H': ['CAT', 'CAC'], 'Q': ['CAA', 'CAG'], 'I': ['ATT', 'ATC', 'ATA'],
+        'M': ['ATG'], 'T': ['ACT', 'ACC', 'ACA', 'ACG'],
+        'N': ['AAT', 'AAC'], 'K': ['AAA', 'AAG'],
+        'R': ['CGT', 'CGC', 'CGA', 'CGG', 'AGA', 'AGG'],
+        'V': ['GTT', 'GTC', 'GTA', 'GTG'], 'A': ['GCT', 'GCC', 'GCA', 'GCG'],
+        'G': ['GGT', 'GGC', 'GGA', 'GGG'], 'E': ['GAA', 'GAG'],
+        'D': ['GAT', 'GAC'], 'N': ['AAT', 'AAC'], 'Q': ['CAA', 'CAG'],
+        'K': ['AAA', 'AAG'], 'M': ['ATG'],
+    }
+    dna_sequence = str(dna_sequence).upper()
+    count = 0
+    for codon in codons_by_aa.get(target_aa, []):
+        if codon in dna_sequence:
+            count += dna_sequence.count(codon)
+    return count
+
+# ==========================================================
+# MOLECULAR DATA — Extended
+# ==========================================================
+
+def molecular_weight(formula):
+    """Calculate approximate molecular weight from chemical formula."""
+    import re
+    formula = str(formula)
+    atomic_weights = {
+        'H': 1.008, 'He': 4.003, 'Li': 6.94, 'Be': 9.012,
+        'B': 10.81, 'C': 12.011, 'N': 14.007, 'O': 15.999,
+        'F': 18.998, 'Ne': 20.180, 'Na': 22.990, 'Mg': 24.305,
+        'Al': 26.982, 'Si': 28.085, 'P': 30.974, 'S': 32.06,
+        'Cl': 35.45, 'Ar': 39.948, 'K': 39.098, 'Ca': 40.078,
+        'Fe': 55.845, 'Cu': 63.546, 'Zn': 65.38, 'Ag': 107.87,
+        'Au': 196.97, 'I': 126.90,
+    }
+    elements = re.findall(r'([A-Z][a-z]?)(\d*)', formula)
+    total_weight = 0.0
+    for element, count_str in elements:
+        count = int(count_str) if count_str else 1
+        if element in atomic_weights:
+            total_weight += atomic_weights[element] * count
+        else:
+            raise ValueError("unknown element: %s" % element)
+    return round(total_weight, 3)
+
+def element_count(formula):
+    """Count atoms of each element in a chemical formula."""
+    import re
+    formula = str(formula)
+    elements = re.findall(r'([A-Z][a-z]?)(\d*)', formula)
+    counts = {}
+    for element, count_str in elements:
+        count = int(count_str) if count_str else 1
+        counts[element] = counts.get(element, 0) + count
+    return counts
+
+# ==========================================================
+# THERMODYNAMICS — Extended
+# ==========================================================
+
+def gibbs_free_enthalpy(enthalpy_kj, entropy_jk, temperature_k):
+    """Calculate Gibbs free energy: G = H - TS."""
+    h = float(enthalpy_kj)
+    s = float(entropy_jk) / 1000.0
+    t = float(temperature_k)
+    return round(h - (s * t), 3)
+
+def entropy_change(delta_q_j, temperature_k):
+    """Calculate entropy change: DeltaS = Q/T."""
+    q = float(delta_q_j)
+    t = float(temperature_k)
+    if t <= 0:
+        raise ValueError("temperature must be positive")
+    return round(q / t, 2)
+
+def enthalpy_change(delta_q_p_j, pressure_kpa=101.325):
+    """Calculate enthalpy change at constant pressure."""
+    return float(delta_q_p_j)
+
+def cooling_time(initial_temp_c, final_temp_c, ambient_temp_c, k=0.01):
+    """Newton's law of cooling."""
+    import math
+    ti = float(initial_temp_c)
+    tf = float(final_temp_c)
+    ta = float(ambient_temp_c)
+    if ti <= ta or tf <= ta:
+        raise ValueError("temperatures must be above ambient")
+    return round((1.0 / k) * math.log((ti - ta) / (tf - ta)), 2)
+
+# ==========================================================
+# KINETICS — Reaction Rates
+# ==========================================================
+
+def half_life_zero_order(initial_concentration, rate_constant):
+    """Half-life for zero-order reaction."""
+    c0 = float(initial_concentration)
+    k = float(rate_constant)
+    if k <= 0 or c0 <= 0:
+        raise ValueError("concentrations and rate constant must be positive")
+    return round(c0 / (2 * k), 3)
+
+def half_life_first_order(rate_constant):
+    """Half-life for first-order reaction: t1/2 = ln(2) / k."""
+    import math
+    k = float(rate_constant)
+    if k <= 0:
+        raise ValueError("rate constant must be positive")
+    return round(math.log(2) / k, 3)
+
+def activation_energy(arrhenius_plot_data):
+    """Estimate activation energy from Arrhenius plot data."""
+    import math
+    if len(arrhenius_plot_data) < 2:
+        raise ValueError("need at least two data points")
+    data = arrhenius_plot_data
+    Rs = 8.314
+    T1, k1 = data[0]
+    T2, k2 = data[1]
+    if T1 <= 0 or T2 <= 0 or k1 <= 0 or k2 <= 0:
+        raise ValueError("temperatures and rate constants must be positive")
+    ln_k1 = math.log(k1)
+    ln_k2 = math.log(k2)
+    inv_T1 = 1.0 / T1
+    inv_T2 = 1.0 / T2
+    slope = (ln_k2 - ln_k1) / (inv_T2 - inv_T1)
+    ea_jmol = -Rs * slope
+    ea_kjmol = ea_jmol / 1000
+    return round(ea_kjmol, 2)
+
+# ==========================================================
+# UTILITY FUNCTIONS
+# ==========================================================
+
+def moving_average(values, window_size):
+    """Calculate moving average over a sliding window."""
+    values = [float(v) for v in values]
+    if window_size < 1 or window_size > len(values):
+        raise ValueError("window_size must be >= 1 and <= len(values)")
+    result = []
+    for i in range(len(values) - window_size + 1):
+        window = values[i:i + window_size]
+        result.append(sum(window) / window_size)
+    return result
+
+def geometric_mean(values):
+    """Geometric mean of a list of numbers."""
+    values = [float(v) for v in values]
+    if not values:
+        raise ValueError("geometric_mean requires at least one value")
+    if any(v <= 0 for v in values):
+        raise ValueError("all values must be positive for geometric mean")
+    product = 1.0
+    for v in values:
+        product *= v
+    return round(product ** (1.0 / len(values)), 10)
+
+def harmonic_mean(values):
+    """Harmonic mean of a list of numbers."""
+    values = [float(v) for v in values]
+    if not values:
+        raise ValueError("harmonic_mean requires at least one value")
+    if any(v == 0 for v in values):
+        raise ValueError("no value can be zero for harmonic mean")
+    n = len(values)
+    return round(n / sum(1.0 / v for v in values), 10)
+
 # MAIN LOOP
 # =========================================================
 
-while True:
+if __name__ == "__main__":
+    while True:
 
-    problem = input("\n" + tr("prompt") + " ").strip()
+        problem = input("\n" + tr("prompt") + " ").strip()
 
-    if problem == "":
-        continue
-
-    # ---------------- HELP ----------------
-    if problem.lower() in ("help", "ayuda", "aide", "ヘルプ", "帮助") or problem.lower().startswith("help "):
-        question = problem[4:].strip() if problem.lower().startswith("help ") else None
-        show_help(question)
-        continue
-
-    # ---------------- ABOUT ----------------
-    elif problem.lower() == "about":
-        show_about()
-        continue
-
-    # ---------------- ELEMENTS ----------------
-    elif problem.strip() == "elements()":
-        elements()
-        continue
-
-    # ---------------- LANGUAGE ----------------
-    elif problem.lower().startswith("lang "):
-        parts = problem.split(maxsplit=1)
-        console.print("[green]" + set_language(parts[1]) + "[/green]" if len(parts) > 1 else
-                      "[red]" + tr("unsupported_language") + "[/red]")
-        continue
-
-    # ---------------- TIME ----------------
-    elif problem == "time":
-        console.print(datetime.datetime.now().strftime("%H:%M:%S"))
-        continue
-
-    elif problem == "date":
-        console.print(datetime.datetime.now().strftime("%Y-%m-%d"))
-        continue
-
-    elif problem == "month":
-        month = datetime.datetime.now().month
-        month_names = {
-            "en": "January February March April May June July August September October November December",
-            "es": "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre",
-            "fr": "janvier février mars avril mai juin juillet août septembre octobre novembre décembre",
-            "ja": "1月 2月 3月 4月 5月 6月 7月 8月 9月 10月 11月 12月",
-            "zh": "一月 二月 三月 四月 五月 六月 七月 八月 九月 十月 十一月 十二月",
-        }
-        console.print(month_names[language].split()[month - 1])
-        continue
-
-    elif problem == "year":
-        console.print(datetime.datetime.now().strftime("%Y"))
-        continue
-
-    # ---------------- ANGLE MODES ----------------
-    elif problem == "deg":
-        angle_mode = "deg"
-        console.print("[cyan]" + tr("degree_enabled") + "[/cyan]")
-        continue
-
-    elif problem == "rad":
-        angle_mode = "rad"
-        console.print("[cyan]" + tr("radian_enabled") + "[/cyan]")
-        continue
-
-    # ---------------- HISTORY ----------------
-    elif problem == "history":
-
-        if not history:
-            console.print("[yellow]" + tr("no_history") + "[/yellow]")
-
-        else:
-            for h in history:
-                console.print(h)
-
-        continue
-
-        # ---------------- GRAPH ----------------
-    elif problem.startswith("graph("):
-
-        try:
-
-            expr = problem[6:-1]
-
-            try:
-                parsed = sympy.sympify(
-                    expr,
-                    locals={**variables, **user_vars}
-                )
-            except (sympy.SympifyError, SyntaxError, ValueError) as exc:
-                raise ValueError(
-                    f"Not a valid mathematical expression: {expr!r}"
-                ) from exc
-
-            f = sp.lambdify(x, parsed, modules=["numpy"])
-
-            xs = np.linspace(-10, 10, 1000)
-
-            ys = np.real(np.array(f(xs), dtype=np.complex128))
-
-            # Convert scalar output into array
-            if np.ndim(ys) == 0:
-                ys = np.full_like(xs, float(ys), dtype=float)
-
-            plt.figure(figsize=(8,5))
-
-            plt.plot(xs, ys)
-
-            plt.xlabel("x")
-            plt.ylabel("y")
-            plt.title(f"y = {expr}")
-
-            plt.grid(True)
-
-            plt.show()
-
-        except Exception as e:
-            console.print(f"[red]{tr('graph_error')}:[/red] {e}")
-
-        continue
-
-    # ---------------- GRAPH 3D ----------------
-    elif problem.startswith("graph3d("):
-
-        try:
-
-            expr = problem[8:-1]
-
-            f = sp.lambdify(
-                (x, y),
-                _safe_sympify(expr),
-                "numpy"
-            )
-
-            xs = np.linspace(-5, 5, 100)
-            ys = np.linspace(-5, 5, 100)
-
-            X, Y = np.meshgrid(xs, ys)
-
-            Z = f(X, Y)
-
-            fig = plt.figure()
-            ax = fig.add_subplot(projection='3d')
-
-            ax.plot_surface(X, Y, Z)
-
-            plt.show()
-
-        except Exception as e:
-            console.print(f"[red]{tr('graph3d_error')}:[/red] {e}")
-
-        continue
-     
-
-    # ---------------- QUIT ----------------
-    elif problem.lower() in ["quit", "exit", "q", "salir", "終了", "退出", "quitter"]:
-
-        console.print("[green]" + tr("goodbye") + "[/green]")
-        break
-
-    # ---------------- VARIABLE ASSIGNMENT ----------------
-    elif "=" in problem and "==" not in problem and not problem.startswith("solve"):
-
-        try:
-
-            left, right = problem.split("=", 1)
-
-            try:
-                value = sympy.sympify(
-                    right,
-                    locals={**variables, **user_vars}
-                )
-            except (sympy.SympifyError, SyntaxError, ValueError) as exc:
-                raise ValueError(
-                    f"Not a valid mathematical expression: {right!r}"
-                ) from exc
-
-            var_name = left.strip()
-
-            # Protect symbolic variables
-            if var_name in ["x", "y", "z"]:
-
-                console.print(
-                    "[red]" + tr("symbol_overwrite") + "[/red]"
-                )
-
-                continue
-
-            user_vars[var_name] = value
-
-            with open(SAVE_FILE, "wb") as f:
-                pickle.dump(user_vars, f)
-
-            console.print(
-                f"[cyan]{var_name}[/cyan] = {value}"
-            )
-
-        except Exception as e:
-            console.print(f"[red]{tr('assignment_error')}:[/red] {e}")
-
-        continue
-
-    # ---------------- NORMAL EXPRESSIONS ----------------
-    else:
-
-        # Handle text commands first
-        cmd = problem.strip().lower()
-
-        if cmd == "absolute value":
-            console.print(tr("usage_abs"))
+        if problem == "":
             continue
 
-        elif cmd.startswith("absolute value of "):
-            value_expression = problem.strip()[len("absolute value of "):].strip()
-            if not value_expression:
-                console.print(tr("usage_abs_empty"))
-                continue
-            problem = f"abs({value_expression})"
-            cmd = problem.lower()
-
-        elif cmd in ("selftest", "selftest()"):
-            selftest()
+        # ---------------- HELP ----------------
+        if problem.lower() in ("help", "ayuda", "aide", "ヘルプ", "帮助") or problem.lower().startswith("help "):
+            question = problem[4:].strip() if problem.lower().startswith("help ") else None
+            show_help(question)
             continue
 
-        if cmd == "help":
-            show_help()
-            continue
-
-        elif cmd == "about":
+        # ---------------- ABOUT ----------------
+        elif problem.lower() == "about":
             show_about()
             continue
 
-        elif cmd == "deg":
+        # ---------------- ELEMENTS ----------------
+        elif problem.strip() == "elements()":
+            elements()
+            continue
+
+        # ---------------- LANGUAGE ----------------
+        elif problem.lower().startswith("lang "):
+            parts = problem.split(maxsplit=1)
+            console.print("[green]" + set_language(parts[1]) + "[/green]" if len(parts) > 1 else
+                          "[red]" + tr("unsupported_language") + "[/red]")
+            continue
+
+        # ---------------- TIME ----------------
+        elif problem == "time":
+            console.print(datetime.datetime.now().strftime("%H:%M:%S"))
+            continue
+
+        elif problem == "date":
+            console.print(datetime.datetime.now().strftime("%Y-%m-%d"))
+            continue
+
+        elif problem == "month":
+            month = datetime.datetime.now().month
+            month_names = {
+                "en": "January February March April May June July August September October November December",
+                "es": "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre",
+                "fr": "janvier février mars avril mai juin juillet août septembre octobre novembre décembre",
+                "ja": "1月 2月 3月 4月 5月 6月 7月 8月 9月 10月 11月 12月",
+                "zh": "一月 二月 三月 四月 五月 六月 七月 八月 九月 十月 十一月 十二月",
+            }
+            console.print(month_names[language].split()[month - 1])
+            continue
+
+        elif problem == "year":
+            console.print(datetime.datetime.now().strftime("%Y"))
+            continue
+
+        # ---------------- ANGLE MODES ----------------
+        elif problem == "deg":
             angle_mode = "deg"
-            console.print("[green]" + tr("angle_degrees") + "[/green]")
+            console.print("[cyan]" + tr("degree_enabled") + "[/cyan]")
             continue
 
-        elif cmd == "rad":
+        elif problem == "rad":
             angle_mode = "rad"
-            console.print("[green]" + tr("angle_radians") + "[/green]")
+            console.print("[cyan]" + tr("radian_enabled") + "[/cyan]")
             continue
 
-        elif cmd in ("quit", "exit", "q"):
+        # ---------------- HISTORY ----------------
+        elif problem == "history":
+
+            if not history:
+                console.print("[yellow]" + tr("no_history") + "[/yellow]")
+
+            else:
+                for h in history:
+                    console.print(h)
+
+            continue
+
+            # ---------------- GRAPH ----------------
+        elif problem.startswith("graph("):
+
+            try:
+
+                expr = problem[6:-1]
+
+                try:
+                    parsed = sympy.sympify(
+                        expr,
+                        locals={**variables, **user_vars}
+                    )
+                except (sympy.SympifyError, SyntaxError, ValueError) as exc:
+                    raise ValueError(
+                        f"Not a valid mathematical expression: {expr!r}"
+                    ) from exc
+
+                f = sp.lambdify(x, parsed, modules=["numpy"])
+
+                xs = np.linspace(-10, 10, 1000)
+
+                ys = np.real(np.array(f(xs), dtype=np.complex128))
+
+                # Convert scalar output into array
+                if np.ndim(ys) == 0:
+                    ys = np.full_like(xs, float(ys), dtype=float)
+
+                plt.figure(figsize=(8,5))
+
+                plt.plot(xs, ys)
+
+                plt.xlabel("x")
+                plt.ylabel("y")
+                plt.title(f"y = {expr}")
+
+                plt.grid(True)
+
+                plt.show()
+
+            except Exception as e:
+                console.print(f"[red]{tr('graph_error')}:[/red] {e}")
+
+            continue
+
+        # ---------------- GRAPH 3D ----------------
+        elif problem.startswith("graph3d("):
+
+            try:
+
+                expr = problem[8:-1]
+
+                f = sp.lambdify(
+                    (x, y),
+                    _safe_sympify(expr),
+                    "numpy"
+                )
+
+                xs = np.linspace(-5, 5, 100)
+                ys = np.linspace(-5, 5, 100)
+
+                X, Y = np.meshgrid(xs, ys)
+
+                Z = f(X, Y)
+
+                fig = plt.figure()
+                ax = fig.add_subplot(projection='3d')
+
+                ax.plot_surface(X, Y, Z)
+
+                plt.show()
+
+            except Exception as e:
+                console.print(f"[red]{tr('graph3d_error')}:[/red] {e}")
+
+            continue
+     
+
+        # ---------------- QUIT ----------------
+        elif problem.lower() in ["quit", "exit", "q", "salir", "終了", "退出", "quitter"]:
+
+            console.print("[green]" + tr("goodbye") + "[/green]")
             break
 
-        if cmd.startswith(("wikipedia_search(", "wikipedia_summary(", "wikipedia_page_info(", "wikipedia_article(")):
+        # ---------------- VARIABLE ASSIGNMENT ----------------
+        elif "=" in problem and "==" not in problem and not problem.startswith("solve"):
+
             try:
-                console.print(_execute_wikipedia_command(problem), markup=False)
+
+                left, right = problem.split("=", 1)
+
+                try:
+                    value = sympy.sympify(
+                        right,
+                        locals={**variables, **user_vars}
+                    )
+                except (sympy.SympifyError, SyntaxError, ValueError) as exc:
+                    raise ValueError(
+                        f"Not a valid mathematical expression: {right!r}"
+                    ) from exc
+
+                var_name = left.strip()
+
+                # Protect symbolic variables
+                if var_name in ["x", "y", "z"]:
+
+                    console.print(
+                        "[red]" + tr("symbol_overwrite") + "[/red]"
+                    )
+
+                    continue
+
+                user_vars[var_name] = value
+
+                with open(SAVE_FILE, "wb") as f:
+                    pickle.dump(user_vars, f)
+
+                console.print(
+                    f"[cyan]{var_name}[/cyan] = {value}"
+                )
+
             except Exception as e:
-                console.print(f"[red]{tr('wikipedia_error')}:[/red] {e}")
+                console.print(f"[red]{tr('assignment_error')}:[/red] {e}")
+
             continue
 
-        # ---------------- FUNCTION CALLS ----------------
-        # Dispatch function-call syntax like stock_name("GOOG") directly to
-        # the registered Python function. Passing such calls to sympy would
-        # make sympy call the function internally and then fail trying to
-        # parse string results (e.g. "Alphabet Inc.") as math expressions.
-        import ast as _ast
-        try:
-            _fc_node = _ast.parse(problem, mode="eval").body
-        except SyntaxError:
-            _fc_node = None
-        if isinstance(_fc_node, _ast.Call) and isinstance(_fc_node.func, _ast.Name):
-            _fc_name = _fc_node.func.id
-            _fc_func = variables.get(_fc_name) or user_vars.get(_fc_name)
-            if callable(_fc_func):
+        # ---------------- NORMAL EXPRESSIONS ----------------
+        else:
+
+            # Handle text commands first
+            cmd = problem.strip().lower()
+
+            if cmd == "absolute value":
+                console.print(tr("usage_abs"))
+                continue
+
+            elif cmd.startswith("absolute value of "):
+                value_expression = problem.strip()[len("absolute value of "):].strip()
+                if not value_expression:
+                    console.print(tr("usage_abs_empty"))
+                    continue
+                problem = f"abs({value_expression})"
+                cmd = problem.lower()
+
+            elif cmd in ("selftest", "selftest()"):
+                selftest()
+                continue
+
+            if cmd == "help":
+                show_help()
+                continue
+
+            elif cmd == "about":
+                show_about()
+                continue
+
+            elif cmd == "deg":
+                angle_mode = "deg"
+                console.print("[green]" + tr("angle_degrees") + "[/green]")
+                continue
+
+            elif cmd == "rad":
+                angle_mode = "rad"
+                console.print("[green]" + tr("angle_radians") + "[/green]")
+                continue
+
+            elif cmd in ("quit", "exit", "q"):
+                break
+
+            if cmd.startswith(("wikipedia_search(", "wikipedia_summary(", "wikipedia_page_info(", "wikipedia_article(")):
                 try:
-                    _fc_args = [_ast.literal_eval(a) for a in _fc_node.args]
-                    _fc_kwargs = {
-                        kw.arg: _ast.literal_eval(kw.value)
-                        for kw in _fc_node.keywords if kw.arg
-                    }
-                    _fc_result = _fc_func(*_fc_args, **_fc_kwargs)
-                    console.print(str(_fc_result))
-                    variables["ans"] = _fc_result
-                    variables["Ans"] = _fc_result
-                    history.append(f"{problem} = {_fc_result}")
-                    continue
+                    console.print(_execute_wikipedia_command(problem), markup=False)
                 except Exception as e:
-                    console.print(f"[red]{tr('error')}:[/red] {e}")
-                    continue
+                    console.print(f"[red]{tr('wikipedia_error')}:[/red] {e}")
+                continue
 
-        try:
+            # ---------------- FUNCTION CALLS ----------------
+            # Dispatch function-call syntax like stock_name("GOOG") directly to
+            # the registered Python function. Passing such calls to sympy would
+            # make sympy call the function internally and then fail trying to
+            # parse string results (e.g. "Alphabet Inc.") as math expressions.
+            import ast as _ast
+            try:
+                _fc_node = _ast.parse(problem, mode="eval").body
+            except SyntaxError:
+                _fc_node = None
+            if isinstance(_fc_node, _ast.Call) and isinstance(_fc_node.func, _ast.Name):
+                _fc_name = _fc_node.func.id
+                _fc_func = variables.get(_fc_name) or user_vars.get(_fc_name)
+                if callable(_fc_func):
+                    try:
+                        _fc_args = [_ast.literal_eval(a) for a in _fc_node.args]
+                        _fc_kwargs = {
+                            kw.arg: _ast.literal_eval(kw.value)
+                            for kw in _fc_node.keywords if kw.arg
+                        }
+                        _fc_result = _fc_func(*_fc_args, **_fc_kwargs)
+                        console.print(str(_fc_result))
+                        variables["ans"] = _fc_result
+                        variables["Ans"] = _fc_result
+                        history.append(f"{problem} = {_fc_result}")
+                        continue
+                    except Exception as e:
+                        console.print(f"[red]{tr('error')}:[/red] {e}")
+                        continue
 
-            expr = _evaluate_expression_command(problem)
+            try:
 
-            console.print(
-                Panel.fit(
-                    str(expr),
-                    title=tr("answer"),
-                    border_style="green"
+                expr = _evaluate_expression_command(problem)
+
+                console.print(
+                    Panel.fit(
+                        str(expr),
+                        title=tr("answer"),
+                        border_style="green"
+                    )
                 )
-            )
 
-            variables["ans"] = expr
-            variables["Ans"] = expr
-            history.append(f"{problem} = {expr}")
+                variables["ans"] = expr
+                variables["Ans"] = expr
+                history.append(f"{problem} = {expr}")
 
-        except Exception as e:
-            console.print(f"[red]{tr('error')}:[/red] {e}")
+            except Exception as e:
+                console.print(f"[red]{tr('error')}:[/red] {e}")
 

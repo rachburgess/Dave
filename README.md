@@ -54,7 +54,7 @@ nix profile install nixpkgs#dave
 
 ## macOS
 
-1. Install Python 3.12 or newer from [python.org](https://www.python.org/downloads/). **Dave 1.0.5 supports Python 3.10 through 3.15, including Python 3.15.3. Optional scientific packages may have separate version limits.**
+1. Install Python 3.12 or newer from [python.org](https://www.python.org/downloads/). **Dave 1.0.7 supports Python 3.10 through 3.15, including Python 3.15.3. Optional scientific packages may have separate version limits.**
 2. Open Terminal and move to the folder containing `dave_macos.py`.
 3. Run Dave. On first launch, it installs any missing core dependencies; optional science packages are installed when needed:
    ```sh
@@ -81,7 +81,7 @@ pip install -r requirements.txt
 
 ### Notes on Package Compatibility
 
-The Dave 1.0.5 wheel and core requirements support Python 3.10 through 3.15,
+The Dave 1.0.7 wheel and core requirements support Python 3.10 through 3.15,
 including Python 3.15.3. Mendeleev-backed element data is available through the
 optional `chemistry` extra on Python 3.11 through 3.15. Other scientific packages
 are optional and have their own Python and platform support ranges.
@@ -114,10 +114,10 @@ formula](https://www.ipcc.ch/site/assets/uploads/2018/07/WGI_AR5.Chap_.8_SM.pdf)
 
 ## Install from GitHub
 
-Dave 1.0.5 can be installed directly from the tagged source:
+Dave 1.0.7 can be installed directly from the tagged source:
 
 ```sh
-python -m pip install https://github.com/rachburgess/Dave/archive/refs/tags/v1.0.5.tar.gz
+python -m pip install https://github.com/rachburgess/Dave/archive/refs/tags/v1.0.7.tar.gz
 ```
 
 The source package supports Python 3.10 through 3.15. Python 3.15.2 dependency
@@ -197,7 +197,7 @@ because each project sets its own Python and platform support range.
 
 ## Windows
 
-1. Install Python 3.12 or newer from [python.org](https://www.python.org/downloads/). **Dave 1.0.5 supports Python 3.10 through 3.15, including Python 3.15.3. Optional scientific packages may have separate version limits.**
+1. Install Python 3.12 or newer from [python.org](https://www.python.org/downloads/). **Dave 1.0.7 supports Python 3.10 through 3.15, including Python 3.15.3. Optional scientific packages may have separate version limits.**
 2. Open Command Prompt or PowerShell and move to the folder containing `dave_windows.py`.
 3. Run Dave. On first launch, it installs any missing core dependencies; optional science packages are installed when needed:
    ```powershell
@@ -261,7 +261,7 @@ If you encounter errors during installation:
 
 1. **Update pip**: `python -m pip install --upgrade pip`
 2. **Install in correct order**: Install core packages first (numpy, matplotlib), then scientific libraries (scipy, sympy), then optional advanced packages
-3. **Python version check**: The Dave 1.0.5 wheel and core requirements support Python 3.10 through 3.15.3. Check optional package compatibility individually; specialized libraries may have narrower ranges.
+3. **Python version check**: The Dave 1.0.7 wheel and core requirements support Python 3.10 through 3.15.3. Check optional package compatibility individually; specialized libraries may have narrower ranges.
 
 ## Features Overview
 
