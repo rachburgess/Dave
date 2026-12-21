@@ -48,8 +48,35 @@ uv pip install calculator-dave
 
 ## Install using Nix
 
+You can install Dave using Nix with either of these methods:
+
+### Method 1: Using the flake (recommended)
+
+```sh
+nix profile install .#dave
+```
+
+or
+
+```sh
+nix profile install github:rachburgess/Dave#dave
+```
+
+### Method 2: Using nixpkgs (if already subscribed)
+
 ```sh
 nix profile install nixpkgs#dave
+```
+
+> Note: The nixpkgs version may lag behind the latest release. For the most up-to-date version,
+> use Method 1 with the flake.
+
+### Method 3: Using uv with Nix
+
+If you have uv installed, you can also use:
+
+```sh
+uv tool install --system calculator-dave
 ```
 
 ## macOS
