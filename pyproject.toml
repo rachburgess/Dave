@@ -50,7 +50,6 @@ Repository = "https://github.com/rachburgess/Dave.git"
 "Bug Tracker" = "https://github.com/rachburgess/Dave/issues"
 
 [project.scripts]
-dave = "dave.Dave.elemental:main"
 dave-package = "dave_package:main"
 
 [tool.setuptools]

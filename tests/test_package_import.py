@@ -15,11 +15,7 @@ class PackageImportTests(unittest.TestCase):
         self.assertEqual(dave.summation("k**2", 1, 5, "k"), 55)
         self.assertIn("bmi", dave.variables)
 
-    def test_import_dave_exposes_elemental_api(self) -> None:
-        from dave.Dave import execute_source, run_file
 
-        self.assertTrue(callable(execute_source))
-        self.assertTrue(callable(run_file))
 
     def test_restored_calculator_helpers(self) -> None:
         import dave

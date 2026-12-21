@@ -40,7 +40,6 @@ def run_calculator() -> None:
 
 def main(arguments: list[str] | None = None) -> int:
     """Run Dave's Elemental prompt or a saved ``.el`` program."""
-    from dave.Dave.elemental import main as elemental_main
 
     return elemental_main(arguments)
 

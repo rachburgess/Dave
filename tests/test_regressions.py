@@ -72,8 +72,6 @@ class RegressionTests(unittest.TestCase):
         expected = 101325 * (18.01528 / 1000.0) / (8.31446261815324 * 300)
         self.assertTrue(math.isclose(density, expected, rel_tol=1e-12))
 
-    def test_elemental_uses_deferred_annotations_for_python_310(self) -> None:
-        source = (PROJECT_ROOT / "dave" / "Dave" / "elemental.py").read_text()
 
         self.assertTrue(source.startswith("from __future__ import annotations\n"))
 
