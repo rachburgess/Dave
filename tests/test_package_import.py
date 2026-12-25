@@ -9,7 +9,7 @@ class PackageImportTests(unittest.TestCase):
     def test_import_dave_exposes_calculator_api(self) -> None:
         import dave
 
-        self.assertEqual(dave.VERSION, "1.0.8")
+        self.assertEqual(dave.VERSION, "1.0.9")
         self.assertTrue(callable(dave.bmi))
         self.assertAlmostEqual(dave.bmi(70, 1.75), 22.857142857142858)
         self.assertEqual(dave.summation("k**2", 1, 5, "k"), 55)

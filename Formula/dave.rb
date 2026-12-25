@@ -9,10 +9,9 @@ class Dave < Formula
 # Download the URL to see its SHA256: 
 #   curl -L URL --compressed | shasum -a 256
   
-  url "https://github.com/rachborgess/Dave/archive/v1.0.8.tar.gz"
+  url "https://github.com/rachborgess/Dave/archive/v1.0.9.tar.gz"
 
-  # ADD SHA256 AFTER DOWNLOADING THE TARBALL
-  # Example: sha256 "abc123...your-sha-hash-here..."
+    sha256 "d5558cd419c8d46bdc958064cb97f963d1ea793866414c025906ec15033512ed"
 
   depends_on "openblas"    # Required dependency for core scientific packages
   depends_on "py-numpy"    # Core Python package

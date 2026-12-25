@@ -1,0 +1,10 @@
+requests
+numpy>=2.0
+scipy
+sympy
+rich
+pandas
+yfinance
+deep-translator
+prompt-toolkit
+Pygments

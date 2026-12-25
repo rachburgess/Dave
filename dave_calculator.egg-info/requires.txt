@@ -1,0 +1,23 @@
+requests
+numpy>=2.0
+scipy
+sympy
+rich
+pandas
+yfinance
+deep-translator
+prompt-toolkit
+Pygments
+
+[chemistry]
+
+[chemistry:python_version >= "3.11" and python_version < "3.16"]
+mendeleev>=1.4.0
+
+[dev]
+pytest
+black
+ruff
+
+[plotting]
+matplotlib
