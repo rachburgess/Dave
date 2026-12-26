@@ -39,6 +39,8 @@ brew tap rachburgess/dave
 ```
 If it asks for your password, do not worry. This is just your computer asking for the password, not Dave. Just enter your computer password.
 
+Note: I am having technical difficulties getting the latest version of Dave on Homebrew, so please be patient and I will do my best to fix the problem.
+
 
 ## Install using uv
 
