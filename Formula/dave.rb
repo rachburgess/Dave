@@ -9,7 +9,7 @@ class Dave < Formula
 # Download the URL to see its SHA256: 
 #   curl -L URL --compressed | shasum -a 256
   
-  url "https://github.com/rachborgess/Dave/archive/v1.0.9.tar.gz"
+  url "https://github.com/rachborgess/Dave/archive/v1.1.0.tar.gz"
 
     sha256 "d5558cd419c8d46bdc958064cb97f963d1ea793866414c025906ec15033512ed"
 
