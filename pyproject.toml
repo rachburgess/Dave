@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "calculator-dave"
 version = "1.1.0"
-description = "Dave scientific command-line calculator"
+description = "Dave 1.1.0 - scientific command-line calculator with statistics, matrix operations, astronomy, and utilities"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
