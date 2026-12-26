@@ -1,3 +1,0 @@
-X"
-
-X"class Dave < Formula" > /opt/homebrew/Library/Taps/rachborgess_homebrew/Dave/Formula/dave.rb && echo "class Dave" && head -3 /opt/homebrew/Library/Taps/rachborgess_homebrew/Dave/Formula/dave.rb | sed 's/^/X/'

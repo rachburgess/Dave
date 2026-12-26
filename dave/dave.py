@@ -42918,3 +42918,249 @@ if __name__ == "__main__":
             except Exception as e:
                 console.print(f"[red]{tr('error')}:[/red] {e}")
 
+
+# ==========================================================
+
+# ==========================================================
+# PLANET DATA — 1.1.0
+# ==========================================================
+
+def planet_data(planet_name):
+    """Get basic planet data: name, mass (kg), radius (m), surface gravity (m/s²).
+    
+    Supported planets: mercury, venus, earth, mars, jupiter, saturn, uranus, neptune.
+    Returns a dict with name, mass_kg, radius_m, and surface_gravity.
+    """
+    planets = {
+        "mercury": {"mass": 3.3022e23, "radius": 2.4397e6, "gravity": 3.7},
+        "venus": {"mass": 4.8675e24, "radius": 6.0518e6, "gravity": 8.9},
+        "earth": {"mass": 5.9725e24, "radius": 6.371e6, "gravity": 9.8},
+        "mars": {"mass": 6.4171e23, "radius": 3.3895e6, "gravity": 3.7},
+        "jupiter": {"mass": 1.8982e27, "radius": 6.9911e7, "gravity": 24.8},
+        "saturn": {"mass": 5.6834e26, "radius": 5.8232e7, "gravity": 10.4},
+        "uranus": {"mass": 8.6813e25, "radius": 2.536e7, "gravity": 8.7},
+        "neptune": {"mass": 1.0243e26, "radius": 2.462e7, "gravity": 11.0},
+    }
+    name = planet_name.lower()
+    if name in planets:
+        p = planets[name]
+        return {"name": name.title(), "mass_kg": p["mass"], "radius_m": p["radius"], 
+                "surface_gravity": p["gravity"]}
+    raise ValueError(f"unknown planet: {planet_name}")
+
+def orbital_period(semi_major_axis_au, central_mass_kg=1.989e30):
+    """Calculate orbital period using Kepler's third law.
+    
+    T^2 = (4*pi^2 * a^3) / (G * M)
+    Returns period in days.
+    """
+    import math
+    a = float(semi_major_axis_au)  # in AU
+    m = float(central_mass_kg)  # in kg, Sun = 1.989e30
+    G = 6.67430e-11  # gravitational constant
+    T_sq = (4 * math.pi ** 2 * (a * 1.496e11) ** 3) / (G * m)
+    T_days = math.sqrt(T_sq) / 86400  # seconds to days
+    return round(T_days, 3)
+# 1.1.0 EXPANDED FEATURES
+# ==========================================================
+
+
+# ==========================================================
+# EXPANDED STATISTICS
+# ==========================================================
+
+def median_absolute_deviation(values):
+    """Calculate median absolute deviation (MAD)."""
+    from dave.dave import median
+    values = [float(v) for v in values]
+    n = len(values)
+    if n == 0:
+        raise ValueError("MAD requires at least one value")
+    median_val = median(values)
+    deviations = [abs(v - median_val) for v in values]
+    return median(deviations)
+
+def percentiles(values, percentages=[25, 50, 75]):
+    """Calculate specified percentiles of a dataset."""
+    import math
+    values = sorted([float(v) for v in values])
+    n = len(values)
+    if n == 0:
+        raise ValueError("percentiles requires at least one value")
+    results = {}
+    for p in percentages:
+        k = (p / 100.0) * (n - 1)
+        f = math.floor(k)
+        c = math.ceil(k)
+        if f == c:
+            results[p] = values[int(k)]
+        else:
+            d0 = values[int(f)] * (c - k)
+            d1 = values[int(c)] * (k - f)
+            results[p] = d0 + d1 - d0
+    return results
+
+def mode(values):
+    """Calculate the mode (most frequent value) of a dataset."""
+    from collections import Counter
+    values = [float(v) for v in values]
+    if not values:
+        raise ValueError("mode requires at least one value")
+    counts = Counter(values)
+    max_count = max(counts.values())
+    modes = [v for v, c in counts.items() if c == max_count]
+    if len(modes) == len(values):
+        raise ValueError("no unique mode found")
+    return modes[0] if len(modes) == 1 else modes
+
+def frequency_distribution(values, bins=10):
+    """Create a frequency distribution histogram data."""
+    import math
+    values = [float(v) for v in values]
+    if not values:
+        raise ValueError("frequency_distribution requires at least one value")
+    if bins < 1:
+        raise ValueError("bins must be >= 1")
+    min_val = min(values)
+    max_val = max(values)
+    if min_val == max_val:
+        return {min_val: len(values)}
+    bin_width = (max_val - min_val) / bins
+    histogram = {}
+    for i in range(bins):
+        lower = min_val + i * bin_width
+        upper = min_val + (i + 1) * bin_width
+        count = sum(1 for v in values if lower <= v < upper)
+        histogram[(round(lower, 10), round(upper, 10))] = count
+    last_lower = min_val + (bins - 1) * bin_width
+    last_count = sum(1 for v in values if v >= last_lower)
+    histogram[(round(last_lower, 10), round(max_val, 10))] = last_count
+    return histogram
+
+def descriptive_statistics(values):
+    """Return a dictionary of common descriptive statistics."""
+    from dave.dave import mean, median, variance, standard_deviation, mode
+    values = [float(v) for v in values]
+    n = len(values)
+    if n == 0:
+        raise ValueError("descriptive_statistics requires at least one value")
+    m = mean(values)
+    sd = standard_deviation(values)
+    median_val = median(values)
+    var = variance(values)
+    results = {
+        'count': n,
+        'mean': m,
+        'median': median_val,
+        'variance': var,
+        'standard_deviation': sd,
+        'minimum': min(values),
+        'maximum': max(values),
+    }
+    deviations = [abs(v - median_val) for v in values]
+    results['median_absolute_deviation'] = median(deviations)
+    if n >= 3:
+        results['skewness'] = skewness(values)
+    else:
+        results['skewness'] = None
+    if n >= 4:
+        results['kurtosis'] = kurtosis(values)
+    else:
+        results['kurtosis'] = None
+    try:
+        results['mode'] = mode(values)
+    except ValueError:
+        results['mode'] = None
+    return results
+
+# Matrix Decompositions
+def matrix_qr(A):
+    """QR decomposition using modified Gram-Schmidt."""
+    import math
+    A = [[float(v) for v in row] for row in A]
+    m = len(A)
+    n = len(A[0]) if m > 0 else 0
+    if m == 0 or n == 0:
+        raise ValueError("matrix must have at least one row and one column")
+    Q = [[0.0] * n for _ in range(m)]
+    R = [[0.0] * n for _ in range(m)]
+    A_copy = [row[:] for row in A]
+    for j in range(n):
+        v = [A_copy[i][j] for i in range(m)]
+        for i in range(j):
+            r_ij = sum(Q[k][i] * v[k] for k in range(m))
+            R[i][j] = r_ij
+            for k in range(m):
+                v[k] -= r_ij * Q[k][i]
+        norm = math.sqrt(sum(v[k] ** 2 for k in range(m)))
+        if norm == 0:
+            raise ValueError("matrix is rank deficient")
+        R[j][j] = norm
+        for i in range(m):
+            Q[i][j] = v[i] / norm
+    for j in range(n):
+        for i in range(j + 1, m):
+            R[i][j] = sum(A_copy[k][j] * Q[k][i] for k in range(m)) if i < n else 0
+    return Q, R
+
+def matrix_svd_economy(A, tol=1e-14):
+    """Economic SVD - returns U, s, Vh."""
+    import math
+    try:
+        import numpy as np
+        U, s, Vh = np.linalg.svd(A, full_matrices=False)
+        mask = s > tol * max(s)
+        return U[:, mask], s[mask], Vh[mask, :]
+    except ImportError:
+        a, b = A[0][0], A[0][1]
+        c, d = A[1][0], A[1][1]
+        var = a * a + b * b + c * c + d * d
+        if var == 0:
+            return [[1, 0], [0, 1]], [0], [[1, 0], [0, 1]]
+        scale = math.sqrt(var)
+        u1 = [a / scale, b / scale]
+        u2 = [c / scale, d / scale]
+        dot = u1[0] * u2[0] + u1[1] * u2[1]
+        u2 = [u2[0] - dot * u1[0], u2[1] - dot * u1[1]]
+        norm2 = math.sqrt(u2[0] ** 2 + u2[1] ** 2)
+        if norm2 > 0:
+            u2 = [u / norm2 for u in u2]
+        s = [math.sqrt(var), 0]
+        v1 = [a, c]
+        v2 = [b, d]
+        return [u1, u2], s, [v1, v2]
+
+# Astronomy Basics (orbital_period already exists, planet_data already exists)
+# These are already in the file
+
+# Utility Extras
+def moving_median(values, window_size):
+    """Calculate moving median."""
+    from dave.dave import median
+    values = [float(v) for v in values]
+    if window_size < 1 or window_size > len(values):
+        raise ValueError("window_size must be >= 1 and <= len(values)")
+    result = []
+    for i in range(len(values) - window_size + 1):
+        window = values[i:i + window_size]
+        result.append(median(window))
+    return result
+
+def root_mean_square(values):
+    """Calculate root mean square."""
+    values = [float(v) for v in values]
+    if not values:
+        raise ValueError("root_mean_square requires at least one value")
+    import math
+    return round(math.sqrt(sum(v ** 2 for v in values) / len(values)), 10)
+
+def coefficient_of_variation(values):
+    """Calculate coefficient of variation (CV = std/mean)."""
+    from dave.dave import mean, standard_deviation
+    values = [float(v) for v in values]
+    m = mean(values)
+    sd = standard_deviation(values)
+    if m == 0:
+        raise ValueError("mean cannot be zero for coefficient of variation")
+    return round(sd / m, 10)
+

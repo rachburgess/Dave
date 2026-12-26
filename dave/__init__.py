@@ -1,6 +1,6 @@
 """Dave - scientific command-line calculator.
 
-Version 1.0.9
+Version 1.1.0
 
 Importing :mod:`dave` exposes the public calculator API.
 
@@ -45,7 +45,7 @@ import sys
 from . import dave as _calculator
 from .dave import *  # noqa: F401,F403
 
-VERSION = "1.0.9"
+VERSION = "1.1.0"
 
 
 def get_platform() -> str:

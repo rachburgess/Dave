@@ -288,7 +288,7 @@ If you encounter errors during installation:
 
 1. **Update pip**: `python -m pip install --upgrade pip`
 2. **Install in correct order**: Install core packages first (numpy, matplotlib), then scientific libraries (scipy, sympy), then optional advanced packages
-3. **Python version check**: The Dave 1.0.9 wheel and core requirements support Python 3.10 through 3.15.3. Check optional package compatibility individually; specialized libraries may have narrower ranges.
+3. **Python version check**: The Dave 1.1.0 wheel and core requirements support Python 3.10 through 3.15.3. Check optional package compatibility individually; specialized libraries may have narrower ranges.
 
 ## Features Overview
 

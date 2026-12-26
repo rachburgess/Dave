@@ -1,3 +1,0 @@
-[console_scripts]
-dave = dave.Dave.elemental:main
-dave-package = dave_package:main
