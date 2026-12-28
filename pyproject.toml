@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "calculator-dave"
-version = "1.1.0"
+version = "1.1.1"
 description = "Dave 1.1.0 - scientific command-line calculator with statistics, matrix operations, astronomy, and utilities"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.15.3"
 dependencies = [
     "requests",
     "numpy>=2.0",
@@ -23,11 +23,6 @@ dependencies = [
 license = "MIT"
 classifiers = [
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13",
-    "Programming Language :: Python :: 3.14",
     "Programming Language :: Python :: 3.15",
 ]
 
@@ -38,7 +33,7 @@ dev = [
     "ruff",
 ]
 chemistry = [
-    "mendeleev>=1.4.0; python_version >= '3.11' and python_version < '3.16'",
+    "mendeleev>=1.4.0; python_version >= '3.15.3' and python_version < '3.17'",
 ]
 plotting = [
     "matplotlib",
