@@ -1,10 +1,10 @@
-# Dave 1.1.1 - Scientific Command-Line Calculator
+# Dave 1.1.2 - Scientific Command-Line Calculator
 
-## Version 1.1.1
+## Version 1.1.2
 
 Dave is a command-line calculator with standard and scientific math, symbolic algebra, and optional tools for astronomy, chemistry, biology, meteorology, physiology, and other scientific fields.
 
-### New in 1.1.1
+### New in 1.1.2
 
 #### Statistics
 - `skewness()` - Third standardized moment

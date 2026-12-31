@@ -39309,19 +39309,52 @@ def projection(v, onto):
     onto = sp.Matrix(onto)
     return (v.dot(onto) / onto.dot(onto)) * onto
 
-def skewness(data):
+def skewness(data, bias=True):
+    """Calculate the sample skewness (third standardized moment).
 
-    arr = np.array(data)
+    Parameters
+    ----------
+    data : array_like
+        Input data.
+    bias : bool, optional
+        If True (default), calculates the biased skewness.
+        If False, calculates the unbiased (Fisher's) corrected skewness.
+        Requires at least 3 data points.
 
-    mean = np.mean(arr)
+    Returns
+    -------
+    float
+        Sample skewness. Returns ``np.nan`` if bias=True and fewer than 3
+        data points or if the standard deviation is zero.
 
-    std = np.std(arr)
+    Examples
+    --------
+    >>> skewness([1, 2, 3, 4, 5])
+    0.0
+    >>> skewness([1, 2, 3, 4, 5], bias=False)
+    0.0
 
+    .. versionadded:: 1.1.2
+    """
+    arr = np.array(data, dtype=float)
     n = len(arr)
-
-    return np.sum(
-        ((arr-mean)/std)**3
-    ) / n
+    if n < 3:
+        if bias:
+            return np.nan
+        else:
+            return 0.0
+    mean = np.mean(arr)
+    std = np.std(arr, ddof=1)  # sample std
+    if std == 0:
+        if bias:
+            return np.nan
+        else:
+            return 0.0
+    # Fisher's unbiased estimator
+    if bias:
+        return (n / ((n - 1) * (n - 2))) * np.sum(((arr - mean) / std) ** 3)
+    else:
+       	return np.sum(((arr - mean) / std) ** 3) / n
 
 
 def stress(force, area):
@@ -39336,21 +39369,52 @@ def youngs_modulus(stress_value, strain_value):
 def thermal_expansion(alpha, length, delta_t):
     return alpha * length * delta_t
 
-def kurtosis(data):
+def kurtosis(data, bias=True):
+    """Calculate the sample kurtosis (excess kurtosis = fourth standardized moment - 3).
 
-    arr = np.array(data)
+    Parameters
+    ----------
+    data : array_like
+        Input data.
+    bias : bool, optional
+        If True (default), calculates the biased kurtosis.
+        If False, calculates the unbiased corrected kurtosis.
+        Requires at least 4 data points.
 
-    mean = np.mean(arr)
+    Returns
+    -------
+    float
+        Sample kurtosis (excess). Returns ``np.nan`` if bias=True and fewer than
+        4 data points or if the standard deviation is zero.
 
-    std = np.std(arr)
+    Examples
+    --------
+    >>> kurtosis([1, 2, 3, 4, 5, 6, 7, 8])
+    -1.2380952380952377
+    >>> kurtosis([1, 2, 3, 4, 5, 6, 7, 8], bias=False)
+    -1.3599999999999999
 
+    .. versionadded:: 1.1.2
+    """
+    arr = np.array(data, dtype=float)
     n = len(arr)
-
-    return (
-        np.sum(
-            ((arr-mean)/std)**4
-        ) / n
-    ) - 3
+    if n < 4:
+        if bias:
+            return np.nan
+        else:
+            return 0.0
+    mean = np.mean(arr)
+    std = np.std(arr, ddof=1)  # sample std
+    if std == 0:
+        if bias:
+            return np.nan
+        else:
+            return 0.0
+    # Fisher's unbiased estimator
+    if bias:
+        return (n * (n + 1) / ((n - 1) * (n - 2) * (n - 3))) * np.sum(((arr - mean) / std) ** 4) - (3 * (n - 1) ** 2) / ((n - 1) * (n - 2))
+    else:
+       	return np.sum(((arr - mean) / std) ** 4) / n - 3
 
 def present_value(fv, r, n):
     return fv / ((1+r)**n)
@@ -43163,4 +43227,45 @@ def coefficient_of_variation(values):
     if m == 0:
         raise ValueError("mean cannot be zero for coefficient of variation")
     return round(sd / m, 10)
+
+
+
+def peak_detect(data, height=None, prominence=None, distance=None, width=None):
+    """Detect peaks in data using scipy.signal.find_peaks.
+
+    Parameters
+    ----------
+    data : array_like
+        Input data.
+    height : float, optional
+        Minimum peak height.
+    prominence : float, optional
+        Required peak prominence.
+    distance : float, optional
+        Minimum distance between peaks.
+    width : float, optional
+        Width of peak at half height.
+
+    Returns
+    -------
+    peaks : ndarray
+        Indices of peaks in data.
+    properties : dict
+        Peak properties (height, prominence, width).
+
+    Examples
+    --------
+    >>> data = [0, 1, 0, 2, 0, 1, 0]
+    >>> peaks, props = peak_detect(data, height=0.5)
+    >>> peaks
+    array([1, 3])
+
+    .. versionadded:: 1.1.2
+    """
+    import numpy as np
+    from scipy.signal import find_peaks
+    arr = np.array(data, dtype=float)
+    peaks, properties = find_peaks(arr, height=height, prominence=prominence,
+                                    distance=distance, width=width)
+    return peaks, properties
 

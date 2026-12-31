@@ -45,7 +45,7 @@ import sys
 from . import dave as _calculator
 from .dave import *  # noqa: F401,F403
 
-VERSION = "1.1.1"
+VERSION = "1.1.2"
 
 
 def get_platform() -> str:
